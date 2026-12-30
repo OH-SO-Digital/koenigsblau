@@ -2,6 +2,7 @@
 NS_ASSUME_NONNULL_BEGIN
 @interface InkPDF : NSObject
 @property(readonly) NSArray<NSData *> *streams;
+@property(readonly) NSArray<NSNumber *> *streamRotations;
 @property(readonly) NSString *problem;
 - (instancetype)initWithData:(NSData *)data;
 - (nullable NSData *)render:(NSDictionary<NSNumber *, NSData *> *)changes;

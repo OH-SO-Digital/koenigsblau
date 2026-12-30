@@ -4,12 +4,13 @@ import PDFKit
 import AVFoundation
 
 // A geometric test path, generated without any handwriting or external PDF.
-func fixture(_ extra: String = "") -> Data {
-    let path = "q /Cs1 cs 0 sc 0 0 m 5 38 10 44 14 15 c 17 4 18 42 24 24 c 29 5 36 12 45 19 c 56 27 64 3 74 15 c 63 9 55 32 44 22 c 35 17 30 8 26 28 c 21 43 17 26 16 24 c 13 60 6 38 0 0 c h f Q\n"
+func fixture(_ extra: String = "", page: String = "", parent: String = "",
+             shape: String = "0 0 m 5 38 10 44 14 15 c 17 4 18 42 24 24 c 29 5 36 12 45 19 c 56 27 64 3 74 15 c 63 9 55 32 44 22 c 35 17 30 8 26 28 c 21 43 17 26 16 24 c 13 60 6 38 0 0 c h") -> Data {
+    let path = "q /Cs1 cs 0 sc \(shape) f Q\n"
     let objects = [
         "<< /Type /Catalog /Pages 2 0 R \(extra) >>",
-        "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
-        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /ColorSpace << /Cs1 /DeviceGray >> >> /Contents 4 0 R >>",
+        "<< /Type /Pages \(parent) /Count 1 /Kids [3 0 R] >>",
+        "<< /Type /Page \(page) /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /ColorSpace << /Cs1 /DeviceGray >> >> /Contents 4 0 R >>",
         "<< /Length \(path.utf8.count) >>\nstream\n\(path)endstream"
     ]
     var pdf = "%PDF-1.4\n"
@@ -56,6 +57,41 @@ for (i,ink) in Ink.allCases.enumerated() {
 let original = try Data(contentsOf:url)
 precondition(outputs.count == 3 && original == fixture())
 print("OK – digital signature guard, profile, colors, suffix, collisions, original")
+
+// AC-5. Preview stores an upright signature sideways on a rotated PDF page.
+// These paths use the same synthetic control points as the card, in page coordinates.
+let sideways = "20 80 m 58 75 64 70 35 66 c 24 63 62 62 44 56 c 25 51 32 44 39 35 c 47 24 23 16 35 6 c 29 17 52 25 42 36 c 37 45 28 50 48 54 c 63 59 46 63 44 64 c 80 67 58 74 20 80 c h"
+let rotatedURL = dir.appendingPathComponent("Rotated.pdf")
+let learned = doc.strokes[0].hashes
+for (page, parent, shape) in [
+    ("/Rotate 270", "", sideways),
+    ("", "/Rotate -90", sideways),
+    ("/Rotate 90", "", "80 10 m 42 15 36 20 65 24 c 76 27 38 28 56 34 c 75 39 68 46 61 55 c 53 66 77 74 65 84 c 71 73 48 65 58 54 c 63 45 72 40 52 36 c 37 31 54 27 56 26 c 20 23 42 16 80 10 c h"),
+    ("/Rotate 180", "", "120 70 m 115 32 110 26 106 55 c 103 66 102 28 96 46 c 91 65 84 58 75 51 c 64 43 56 67 46 55 c 57 61 65 38 76 48 c 85 53 90 62 94 42 c 99 27 103 44 104 46 c 107 10 114 32 120 70 c h")
+] {
+    let source = fixture(page:page, parent:parent, shape:shape)
+    try source.write(to:rotatedURL)
+    do {
+        let (output, n) = try Document(rotatedURL).convert(rotatedURL, profile:learned)
+        let colored = InkPDF(data:try Data(contentsOf:output))
+        let bytes = try Data(contentsOf:rotatedURL)
+        precondition(n == 1 && bytes == source)
+        let content = String(decoding:colored.streams[0], as:UTF8.self)
+            .split(whereSeparator: { $0.isWhitespace }).joined(separator:" ")
+        precondition(content.contains(" rg \(shape) f "))
+    } catch {
+        print("AC-5 failed for \(page)\(parent) – \(error.localizedDescription)")
+        exit(5)
+    }
+}
+for (page, shape) in [("", sideways), ("/Rotate 270", sideways.replacingOccurrences(of:"58 75",with:"43 65"))] {
+    let rejected = dir.appendingPathComponent("Unrelated.pdf")
+    try fixture(page:page, shape:shape).write(to:rejected)
+    do { _ = try Document(rejected).convert(rejected, profile:learned); fatalError("AC-5 unrelated signature") }
+    catch { precondition(error.localizedDescription.contains("Signaturkarte")) }
+    precondition(!FileManager.default.fileExists(atPath:dir.appendingPathComponent("Unrelated_sig_blue.pdf").path))
+}
+print("OK – AC-5 rotated pages, inherited rotation, original path and unrelated signature")
 
 // AC-1. Local screencast without a microphone track.
 let movieURL = URL(fileURLWithPath: "../Resources/Anleitung.mp4")

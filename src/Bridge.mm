@@ -1,5 +1,6 @@
 #import "Bridge.h"
 #include <qpdf/QPDF.hh>
+#include <qpdf/QPDFPageObjectHelper.hh>
 #include <qpdf/QPDFWriter.hh>
 #include <qpdf/Buffer.hh>
 @implementation InkPDF {
@@ -10,7 +11,7 @@
 - (instancetype)initWithData:(NSData *)data {
     self=[super init];
     if (!self) return nil;
-    _problem=@""; _streams=@[]; source=[data copy];
+    _problem=@""; _streams=@[]; _streamRotations=@[]; source=[data copy];
     try {
         pdf.setSuppressWarnings(true);
         pdf.setAttemptRecovery(false);
@@ -22,19 +23,23 @@
             }
         }
         NSMutableArray *a=[NSMutableArray array];
+        NSMutableArray *rotations=[NSMutableArray array];
         std::set<QPDFObjGen> seen;
         size_t total=0;
         for(auto page:pdf.getAllPages()){
+            auto rotate=QPDFPageObjectHelper(page).getAttribute("/Rotate",false);
+            int degrees=rotate.isInteger() ? (rotate.getIntValue()%360+360)%360 : 0;
             for(auto stream:page.getPageContents()){
                 if(!seen.insert(stream.getObjGen()).second) continue;
                 auto b=stream.getStreamData();
                 total+=b->getSize();
                 if(total>128*1024*1024) throw std::runtime_error("limit");
                 [a addObject:[NSData dataWithBytes:b->getBuffer() length:b->getSize()]];
+                [rotations addObject:@(degrees)];
                 refs.push_back(stream);
             }
         }
-        _streams=[a copy];
+        _streams=[a copy]; _streamRotations=[rotations copy];
     } catch (...) { _problem=@"Das PDF ist beschädigt, geschützt oder zu komplex."; }
     return self;
 }

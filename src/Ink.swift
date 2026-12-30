@@ -148,7 +148,8 @@ enum Ink: Int, CaseIterable {
 }
 struct Stroke {
     let index:Int, range:NSRange, path:String, shape:CGPath, hashes:Set<Data>
-    init?(_ path:String, _ index:Int, _ range:NSRange) {
+    private let rotatedHashes: Set<Data>
+    init?(_ path:String, _ index:Int, _ range:NSRange, pageRotation:Int = 0) {
         var numbers=[Double](), coords=[Double](), ops=""
         let p=CGMutablePath()
         for word in path.split(whereSeparator:{$0.isWhitespace}) {
@@ -170,18 +171,39 @@ struct Stroke {
         let b=p.boundingBox
         guard numbers.isEmpty,ops.first=="m",ops.filter({$0=="c"}).count>=4,
               b.width>5,b.height>2,coords.count>=32 else {return nil}
-        var hashes=Set<Data>()
-        // Multiple offset grids tolerate decimal rounding when Preview resizes a path.
-        for j in 0..<16 {
-            var bytes=Data(ops.utf8); bytes.append(UInt8(j))
-            for k in 0..<96 {
-                let i=k*(coords.count-1)/95
-                let v=i%2==0 ? (coords[i]-b.minX)/b.width : (coords[i]-b.minY)/b.height
-                bytes.append(UInt8(clamping:Int(floor(v*128+Double(j)/16))))
+        // Preview may store an upright signature in rotated page coordinates.
+        // Only rotate the comparison samples. The PDF path stays in its original space.
+        func fingerprints(rotation: Int) -> Set<Data> {
+            let samples: [Double] = (0..<96).map { k in
+                let i = k * (coords.count - 1) / 95
+                let x = coords[i - i % 2]
+                let y = coords[i - i % 2 + 1]
+                let horizontal = i % 2 == 0
+                switch rotation {
+                case 90: return horizontal ? (y-b.minY)/b.height : (b.maxX-x)/b.width
+                case 180: return horizontal ? (b.maxX-x)/b.width : (b.maxY-y)/b.height
+                case 270: return horizontal ? (b.maxY-y)/b.height : (x-b.minX)/b.width
+                default: return horizontal ? (x-b.minX)/b.width : (y-b.minY)/b.height
+                }
             }
-            hashes.insert(Data(SHA256.hash(data:bytes)))
+            // Multiple offset grids tolerate decimal rounding when Preview resizes a path.
+            var result = Set<Data>()
+            for j in 0..<16 {
+                var bytes = Data(ops.utf8)
+                bytes.append(UInt8(j))
+                for v in samples {
+                    bytes.append(UInt8(clamping:Int(floor(v*128+Double(j)/16))))
+                }
+                result.insert(Data(SHA256.hash(data:bytes)))
+            }
+            return result
         }
-        self.path=path; self.index=index; self.range=range; shape=p; self.hashes=hashes
+        self.path=path; self.index=index; self.range=range; shape=p
+        hashes = fingerprints(rotation: 0)
+        rotatedHashes = [90,180,270].contains(pageRotation) ? fingerprints(rotation: pageRotation) : []
+    }
+    func matches(_ profile: Set<Data>) -> Bool {
+        hashes.intersection(profile).count >= 3 || rotatedHashes.intersection(profile).count >= 3
     }
     func blue(_ ink:Ink)->Data {
         let b=shape.boundingBox
@@ -214,14 +236,14 @@ final class Document {
             let text=String(decoding:stream.map{ $0<128 ? $0 : 127 },as:UTF8.self)
             for m in regex.matches(in:text,range:NSRange(location:0,length:stream.count)) {
                 guard m.range.length<500000, let r=Range(m.range(at:1),in:text),
-                      let stroke=Stroke(String(text[r]),i,m.range) else {continue}
+                      let stroke=Stroke(String(text[r]),i,m.range,pageRotation:pdf.streamRotations[i].intValue) else {continue}
                 strokes.append(stroke)
             }
         }
         if strokes.isEmpty {throw Problem("Keine passende Unterschrift gefunden. Füge in Apple Vorschau eine schwarze Unterschrift über „Unterschreiben“ ein und sichere das PDF mit ⌘S.")}
     }
     func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal) throws -> (URL,Int) {
-        let hits=strokes.filter{$0.hashes.intersection(profile).count>=3}
+        let hits=strokes.filter { $0.matches(profile) }
         if hits.isEmpty {throw Problem("Verwende genau die schwarze Unterschrift aus Apple Vorschau, die du auf der Signaturkarte benutzt hast.")}
         var changes=[NSNumber:Data]()
         for hit in hits.reversed() {

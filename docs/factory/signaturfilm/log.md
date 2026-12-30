@@ -19,3 +19,6 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Fund | AC-4 im bisherigen Fenster gemessen. Die leere Protokollansicht belegte zusammen mit der Statuszeile Platz. | Zwischen der Hilfezeile und dem Hinweis lagen 144 Punkte. |
 | 2026-12-30 | Codex, Entwicklung | Entscheidung | Annahme aufgrund des gezeigten Ruhezustands. Ergebnisse und Fehlermeldungen bleiben bei Bedarf sichtbar. | geändert |
 | 2026-12-30 | Codex, Entwicklung | Antwort | AC-4 in AppKit mit künstlichem Profil geprüft. | Fensterinhalt 358 statt 490 Punkte hoch, Hinweis 12 Punkte unter der zentrierten Hilfe. |
+| 2026-12-30 | Codex, Entwicklung | Fund | AC-5. Der Vergleich verwarf die gelernte Form auf einer um 270° gedrehten Seite. | Mit künstlicher Testform in Build 35 reproduziert. |
+| 2026-12-30 | Codex, Entwicklung | Entscheidung | Für den Vergleich zusätzlich die Ausrichtung der Seite berücksichtigen. Den Pfad beim Schreiben in Originalkoordinaten belassen. | geändert |
+| 2026-12-30 | Codex, Entwicklung | Antwort | AC-5 mit 90°, 180°, 270° und geerbter Drehung sowie einer abweichenden Form geprüft. | Alle Tests bestanden. Beim lokalen Seitenvergleich änderte sich nur der Bereich der Unterschrift. |

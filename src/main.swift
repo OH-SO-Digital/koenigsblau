@@ -362,7 +362,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         let candidates=try result.get()
                         let matches=candidates.filter { candidate in
                             guard let old=self.profile else {return true}
-                            return candidate.hashes.intersection(old.hashes).count>=3
+                            return candidate.matches(old.hashes)
                         }
                         guard matches.count==1,let candidate=matches.first else {
                             throw Problem(matches.isEmpty ? "Diese Form passt nicht zum Profil. Verwende dieselbe gespeicherte Unterschrift aus Vorschau." : "Bitte füge genau eine Unterschrift in die Karte ein und sichere erneut mit ⌘S.")
