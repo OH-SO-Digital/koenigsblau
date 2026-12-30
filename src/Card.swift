@@ -17,13 +17,13 @@ enum Card {
         c.setFillColor(CGColor(gray:1,alpha:1));c.fill(page)
         write("UNTERSCHRIFT BLAU",22,254,9,true,blue)
         write("Deine Signaturkarte",22,225,21,true)
-        write("Öffne in Vorschau die Markierungsleiste und klicke auf „Unterschreiben“.",22,202,11)
-        write("Wähle deine Unterschrift aus und ziehe sie ins freie Feld.",22,186,11)
+        write("Klicke in Vorschau auf das Stiftsymbol und dann auf „Unterschreiben“.",22,202,11)
+        write("Wähle deine schwarze Unterschrift und ziehe sie in das Feld.",22,186,11)
         c.setStrokeColor(blue);c.setLineWidth(0.9)
         c.addPath(CGPath(roundedRect:CGRect(x:22,y:72,width:396,height:100),cornerWidth:9,cornerHeight:9,transform:nil));c.strokePath()
-        write("Noch keine Unterschrift?",22,55,10,true)
-        write("Wähle „Unterschrift erstellen“ und nutze Trackpad, Kamera oder iPhone.",22,41,10)
-        write("Mit ⌘S sichern. Die App übernimmt die Form zur Bestätigung.",22,17,11,true,blue)
+        write("Noch keine Unterschrift? Wähle „Kamera“.",22,55,10,true)
+        write("Richte die Schrift auf weißem Papier an der blauen Linie aus. Klicke auf „Fertig“.",22,41,10)
+        write("Sichere mit Befehlstaste + S. Bestätige die Form in Unterschrift Blau.",22,17,11,true,blue)
         c.endPDFPage();c.closePDF()
         return bytes as Data
     }

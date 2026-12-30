@@ -28,7 +28,7 @@ catch { precondition(error.localizedDescription.contains("digital signiert")) }
 try fixture().write(to:url)
 let doc = try Document(url)
 do { _ = try doc.convert(url,profile:[]); fatalError("unknown profile") }
-catch { precondition(error.localizedDescription.contains("nicht erkannt")) }
+catch { precondition(error.localizedDescription.contains("Apple Vorschau")) }
 var outputs = Set<Data>()
 for (i,ink) in Ink.allCases.enumerated() {
     let (file,count) = try doc.convert(url,profile:doc.strokes[0].hashes,ink:ink)
@@ -41,3 +41,19 @@ for (i,ink) in Ink.allCases.enumerated() {
 let original = try Data(contentsOf:url)
 precondition(outputs.count == 3 && original == fixture())
 print("OK – digital signature guard, profile, colors, suffix, collisions, original")
+
+// AC-1. New users see camera instructions, existing signatures skip them.
+precondition(Film.route(existing:false) == Array(0...6))
+precondition(Film.route(existing:true) == [0,3,4,5,6])
+let card = try Card.data()
+try card.write(to:url)
+do { _ = try Document(url); fatalError("empty card accepted") }
+catch { precondition(error.localizedDescription.contains("Keine passende")) }
+// AC-2. Legacy profiles do not contain a preview. A new one round-trips.
+let stroke = doc.strokes[0]
+let legacy = try StoredProfile.decode(JSONEncoder().encode(stroke.hashes))
+precondition(legacy.preview == nil && legacy.hashes == stroke.hashes)
+let current = try StoredProfile(stroke)
+let restored = try StoredProfile.decode(JSONEncoder().encode(current))
+precondition(restored.hashes == legacy.hashes && restored.image != nil)
+print("OK – film, blank card, legacy and thumbnail profiles")

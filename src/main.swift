@@ -50,7 +50,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let reveal = NSButton(title: "Im Finder zeigen", target: nil, action: nil)
     let queue = OperationQueue()
     var pending = 0
-    var profile:Set<Data>?
+    var profile:StoredProfile?
+    let root = NSView()
+    let headerTitle=NSTextField(labelWithString:"")
+    let instructions=NSStackView()
+    let drop = DropView()
+    let previewImage = NSImageView()
+    let guideButton = NSButton()
+    var guide:Guide?
+    @objc func showGuide() {
+        guard !learning else {return}
+        closeGuide()
+        let film=Guide(canCreate:profile?.image == nil,waiting:cardURL != nil)
+        film.open={ [weak self] in self?.closeGuide(); self?.openCard() }
+        film.close={ [weak self] in self?.closeGuide() }
+        guide=film
+        window.contentView=film
+        window.makeKeyAndOrderFront(nil)
+    }
+    func closeGuide() {
+        guard guide != nil else {return}
+        window.contentView=root
+        guide=nil
+    }
     var ink = Ink(rawValue:UserDefaults.standard.integer(forKey:"ink")) ?? .royal
     let picker=NSButton()
     let intro=NSTextField(wrappingLabelWithString:"")
@@ -64,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setup()
+        if profile == nil && cardURL == nil {showGuide()}
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -77,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "Über Unterschrift Blau", action: #selector(about), keyEquivalent: "")
+        appMenu.addItem(withTitle:"Anleitungsfilm ansehen",action:#selector(showGuide),keyEquivalent:"?")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Unterschrift Blau beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
@@ -93,7 +117,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.title = "Unterschrift Blau"
         window.isReleasedWhenClosed = false
         window.center()
-        let root = NSView()
         window.contentView = root
         let stack = NSStackView()
         stack.orientation = .vertical
@@ -108,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -24)
         ])
 
-        let heading=NSTextField(labelWithString:"Deine Unterschrift. In")
+        let heading=headerTitle
         heading.font = .systemFont(ofSize:24,weight:.semibold)
         picker.isBordered=false
         picker.wantsLayer=true
@@ -129,8 +152,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cardButton.bezelColor = .systemBlue
         cancelCard.title="Abbrechen";cancelCard.target=self;cancelCard.action=#selector(stopCard)
         cardRow.addArrangedSubview(cardButton);cardRow.addArrangedSubview(cancelCard)
+        guideButton.title="Anleitungsfilm ansehen"
+        guideButton.target=self;guideButton.action=#selector(showGuide)
+        guideButton.bezelStyle = .rounded
+        cardRow.addArrangedSubview(guideButton)
         stack.addArrangedSubview(cardRow)
-        let drop = DropView()
+        instructions.orientation = .vertical
+        instructions.alignment = .leading
+        instructions.spacing=18
+        for (n,entry) in [
+            ("Karte in Vorschau öffnen","Öffne die Karte über die Taste oben. Blende in Vorschau mit dem Stiftsymbol die Werkzeugleiste ein."),
+            ("„Unterschreiben“ wählen","Wähle deine Unterschrift. Noch keine gespeichert? Unterschreibe auf weißem Papier und halte es im Bereich „Kamera“ an die blaue Linie. Klicke auf „Fertig“ und wähle die neue Unterschrift."),
+            ("Einsetzen und bestätigen","Ziehe die schwarze Unterschrift in das Feld. Sichere mit ⌘S und bestätige die erkannte Form in Unterschrift Blau.")
+        ].enumerated() {
+            let number=NSTextField(labelWithString:"\(n+1)")
+            number.font = .systemFont(ofSize:22,weight:.semibold)
+            number.textColor = .systemBlue
+            number.widthAnchor.constraint(equalToConstant:28).isActive=true
+            let title=NSTextField(labelWithString:entry.0)
+            title.font = .systemFont(ofSize:15,weight:.semibold)
+            let detail=NSTextField(wrappingLabelWithString:entry.1)
+            detail.widthAnchor.constraint(equalToConstant:504).isActive=true
+            detail.textColor = .secondaryLabelColor
+            let notes=NSStackView(views:[title,detail])
+            notes.orientation = .vertical;notes.alignment = .leading;notes.spacing=3
+            let row=NSStackView(views:[number,notes]);row.alignment = .top
+            instructions.addArrangedSubview(row)
+        }
+        stack.addArrangedSubview(instructions)
         drop.translatesAutoresizingMaskIntoConstraints = false
         drop.onDrop = { [weak self] in self?.enqueue($0) }
         stack.addArrangedSubview(drop)
@@ -140,9 +189,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dropTitle.font = .systemFont(ofSize:17,weight:.medium)
         dropHint.font = .systemFont(ofSize:12)
         dropHint.textColor = .secondaryLabelColor
-        let dropStack=NSStackView(views:[symbol,dropTitle,dropHint])
+        previewImage.imageScaling = .scaleProportionallyUpOrDown
+        previewImage.setAccessibilityLabel("Deine Unterschrift in Königsblau")
+        previewImage.widthAnchor.constraint(equalToConstant:240).isActive=true
+        previewImage.heightAnchor.constraint(equalToConstant:66).isActive=true
+        let dropStack=NSStackView(views:[symbol,previewImage,dropTitle,dropHint])
         dropStack.orientation = .vertical
-        dropStack.spacing = 10
+        dropStack.spacing = 6
         dropStack.translatesAutoresizingMaskIntoConstraints = false
         drop.addSubview(dropStack)
         NSLayoutConstraint.activate([
@@ -187,7 +240,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         scroll.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 65).isActive = true
 
-        let foot = NSTextField(wrappingLabelWithString: "Nur für schwarze Vektor-Unterschriften aus Vorschau. Die Verarbeitung bleibt auf diesem Mac. Scans und digital signierte PDFs werden übersprungen.")
+        let foot = NSTextField(wrappingLabelWithString: "Nur die auf der Karte gelernte schwarze Unterschrift aus Apple Vorschau wird eingefärbt. Nutze dafür „Unterschreiben“. Andere Apps, Scans, Fotos und digital signierte PDFs werden nicht unterstützt.")
         foot.font = .systemFont(ofSize: 11)
         foot.textColor = .secondaryLabelColor
         stack.addArrangedSubview(foot)
@@ -213,9 +266,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         endCard();refresh();log.string=""
     }
     @objc func openCard() {
-        guard !learning,profile==nil else {return}
+        guard !learning,profile?.image==nil else {return}
         do {
-            guard let preview=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Preview") else {throw Problem("Vorschau ist nicht verfügbar. Wähle ein bereits unterschriebenes PDF.")}
+            guard let preview=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Preview") else {throw Problem("Apple Vorschau ist zum Einrichten erforderlich.")}
             if cardURL==nil {
                 let file=try Card.create()
                 cardURL=file;lastCard=try Data(contentsOf:file)
@@ -235,22 +288,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {endCard();refresh();log.string=error.localizedDescription}
     }
     func checkCard() {
-        guard !learning,profile==nil,let url=cardURL,let data=try? Data(contentsOf:url),!data.isEmpty,data != lastCard else {return}
+        guard !learning,profile?.image==nil,let url=cardURL,let data=try? Data(contentsOf:url),!data.isEmpty,data != lastCard else {return}
         if data != lastRead {lastRead=data;return}
         lastCard=data;lastRead=nil
         enqueue([url])
     }
     func refresh() {
         let first=profile==nil
-        cardRow.isHidden = !first
-        cancelCard.isHidden=cardURL==nil
-        cardButton.title=cardURL==nil ? "Signaturkarte in Vorschau öffnen" : "Zurück zur Signaturkarte"
-        chooseButton.title=first ? "Unterschriebenes PDF auswählen …" : "PDFs auswählen …"
+        let waiting=cardURL != nil
+        let thumbnail=profile?.image
+        previewImage.image=thumbnail;previewImage.isHidden=thumbnail==nil
+        symbol.isHidden=thumbnail != nil
+        symbol.image=NSImage(systemSymbolName:first ? "doc.badge.plus" : "signature",accessibilityDescription:nil)
+        cardButton.isHidden=thumbnail != nil
+        cancelCard.isHidden = !waiting
+        cardButton.title=waiting ? "Zurück zur Signaturkarte" : (first ? "Signaturkarte in Vorschau öffnen" : "Vorschaubild ergänzen")
+        chooseButton.title="PDFs auswählen …"
+        chooseButton.isHidden=first
         resetButton.isHidden=first; reveal.isHidden=first
-        intro.stringValue=first ? "Wähle in Vorschau deine Unterschrift aus und sichere die Karte mit ⌘S. Die App erkennt sie automatisch. Noch keine Unterschrift? Erstelle sie dort mit Kamera, Trackpad oder iPhone." : "Ziehe ein oder mehrere PDFs auf die App. Die blauen Kopien werden mit dem Zusatz _sig-ms neben den Originalen gespeichert."
-        dropTitle.stringValue=first ? "Schon ein PDF unterschrieben?" : "PDFs hierher ziehen"
-        dropHint.stringValue=first ? "Ziehe es zum Anlernen direkt hierher." : "Oder direkt auf das App-Symbol im Finder"
-        status.stringValue=first ? (cardURL==nil ? "Schritt 1 von 2 · Unterschrift auswählen" : "Warte auf die gespeicherte Signaturkarte …") : "Bereit"
+        drop.isHidden=first
+        instructions.isHidden = !first
+        headerTitle.stringValue = first ? "Deine Signaturkarte" : "Deine Unterschrift. In"
+        picker.isHidden = first
+        intro.stringValue=first ? (waiting ? "Setze in Apple Vorschau deine schwarze Unterschrift in den Rahmen der Karte. Sichere mit ⌘S und bestätige hier die erkannte Form." : "Erstelle zuerst eine PDF-Signaturkarte. Damit lernt die App, welche Unterschrift aus Apple Vorschau sie später einfärben soll.") : "Unterschreibe dein PDF in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere mit ⌘S und ziehe das PDF hierher. Die farbige Kopie erhält den Zusatz _sig-ms."
+        dropTitle.stringValue="PDFs mit deiner Vorschau-Unterschrift hierher ziehen"
+        dropHint.stringValue=thumbnail == nil ? "Ergänze das Vorschaubild einmalig mit der Signaturkarte." : "Deine Unterschrift in Königsblau · Ausgabefarbe oben wählen"
+        status.stringValue=waiting ? "Warte auf die gespeicherte Signaturkarte …" : (first ? "Noch keine Signaturkarte eingerichtet" : "Bereit")
         updateColor()
     }
     func updateColor() {
@@ -279,17 +342,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UserDefaults.standard.set(ink.rawValue,forKey:"ink");updateColor()
     }
     @objc func reset() {
-        guard pending==0 else {return}
+        guard pending==0,!learning else {return}
         let alert=NSAlert()
         alert.messageText="Gelernte Unterschrift vergessen?"
-        alert.informativeText="Die lokalen Prüfsummen werden aus dem Schlüsselbund gelöscht. Anschließend kannst du eine andere Unterschrift einrichten."
+        alert.informativeText="Die Prüfsummen und das Vorschaubild werden aus dem Schlüsselbund gelöscht. Anschließend kannst du eine andere Unterschrift einrichten."
         alert.addButton(withTitle:"Abbrechen");alert.addButton(withTitle:"Vergessen")
         if alert.runModal() == .alertSecondButtonReturn {
-            do {try Profile.clear();profile=nil;log.string="";outputs=[];reveal.isEnabled=false;refresh()} catch {append(error.localizedDescription)}
+            do {try Profile.clear();endCard();profile=nil;previewImage.image=nil;log.string="";outputs=[];reveal.isEnabled=false;refresh()} catch {append(error.localizedDescription)}
         }
     }
 
     @objc func choose() {
+        closeGuide()
+        guard profile != nil else {openCard();return}
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.pdf]
         panel.allowsMultipleSelection = profile != nil
@@ -312,54 +377,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func enqueue(_ urls: [URL]) {
         window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
         guard !learning,let first=urls.first else {return}
-        guard let profile else {
-            let isCard=first==cardURL;learning=true;status.stringValue="Unterschrift wird geprüft …";progress.startAnimation(nil)
-            chooseButton.isEnabled=false
+        if first == cardURL {
+            learning=true
             queue.addOperation { [weak self] in
-                let result=Result { try Document(first).strokes }
+                let result=Result {try Document(first).strokes}
                 DispatchQueue.main.async {
                     guard let self else {return}
-                    self.learning=false;self.chooseButton.isEnabled=true;self.progress.stopAnimation(nil)
+                    defer {self.learning=false}
+                    guard self.cardURL == first else {return}
+                    self.closeGuide()
                     self.refresh()
                     do {
                         let candidates=try result.get()
-                        var i=0
-                        while true {
-                            let candidate=candidates[i]
-                            let panel=NSAlert()
-                            panel.messageText="2. Ist das deine Unterschrift?"
-                            panel.informativeText="Form \(i+1) von \(candidates.count) · Nur Prüfsummen der Form werden lokal im Schlüsselbund gespeichert. Du kannst sie jederzeit löschen."
-                            let image=NSImage(size:NSSize(width:320,height:105),flipped:false){r in
-                                NSColor.white.setFill();r.fill()
-                                let b=candidate.shape.boundingBox
-                                let scale=min(290/b.width,82/b.height)
-                                let c=NSGraphicsContext.current!.cgContext
-                                c.translateBy(x:r.midX,y:r.midY);c.scaleBy(x:scale,y:scale);c.translateBy(x:-b.midX,y:-b.midY)
-                                c.addPath(candidate.shape);c.setFillColor(self.ink.color.cgColor);c.fillPath()
-                                return true
-                            }
-                            let view=NSImageView(image:image);view.frame=NSRect(origin:.zero,size:image.size);panel.accessoryView=view
-                            if !isCard {panel.addButton(withTitle:"Speichern und einfärben")}
-                            panel.addButton(withTitle:isCard ? "Unterschrift übernehmen" : "Nur anlernen")
-                            panel.addButton(withTitle:"Abbrechen")
-                            if candidates.count>1 {panel.addButton(withTitle:"Nächste Form")}
-                            let response=panel.runModal()
-                            if response.rawValue==(isCard ? 1002 : 1003) {i=(i+1)%candidates.count;continue}
-                            guard response == .alertFirstButtonReturn || (!isCard && response == .alertSecondButtonReturn) else {if isCard {self.stopCard()};return}
-                            try Profile.save(candidate.hashes)
-                            self.endCard();self.profile=candidate.hashes;self.refresh()
-                            self.log.string="Unterschrift eingerichtet."
-                            let batch = !isCard && response == .alertFirstButtonReturn ? urls : Array(urls.dropFirst())
-                            if !batch.isEmpty {self.enqueue(batch)}
+                        let matches=candidates.filter { candidate in
+                            guard let old=self.profile else {return true}
+                            return candidate.hashes.intersection(old.hashes).count>=3
+                        }
+                        guard matches.count==1,let candidate=matches.first else {
+                            throw Problem(matches.isEmpty ? "Diese Form passt nicht zum Profil. Verwende dieselbe gespeicherte Unterschrift aus Vorschau." : "Bitte füge genau eine Unterschrift in die Karte ein und sichere erneut mit ⌘S.")
+                        }
+                        let proposed=try StoredProfile(candidate)
+                        guard let image=proposed.image else {throw Problem("Vorschaubild fehlt.")}
+                        NSApp.activate(ignoringOtherApps:true)
+                        self.window.makeKeyAndOrderFront(nil)
+                        let panel=NSAlert()
+                        panel.messageText="Ist das deine Unterschrift?"
+                        panel.informativeText="Die App speichert Prüfsummen und dieses kleine Vorschaubild im lokalen Schlüsselbund. Das Bild ist im App-Fenster sichtbar. Mit „Unterschrift vergessen“ löschst du beides."
+                        let view=NSImageView(image:image)
+                        view.frame=NSRect(x:0,y:0,width:320,height:88)
+                        panel.accessoryView=view
+                        panel.addButton(withTitle:"Unterschrift übernehmen")
+                        panel.addButton(withTitle:"Karte korrigieren")
+                        guard panel.runModal() == .alertFirstButtonReturn else {
+                            self.log.string="Ändere die Karte in Vorschau und sichere erneut mit ⌘S."
                             return
                         }
-                    } catch {self.log.string=error.localizedDescription}
+                        guard self.cardURL==first, let current=try? Data(contentsOf:first),current==self.lastCard else {
+                            throw Problem("Die Karte wurde geändert. Bitte prüfe die neue Form.")
+                        }
+                        try Profile.save(proposed)
+                        self.endCard();self.profile=proposed;self.refresh()
+                        self.log.string="Eingerichtet. Setze jetzt dieselbe Unterschrift in Vorschau in dein erstes PDF ein."
+                    } catch {
+                        NSApp.activate(ignoringOtherApps:true)
+                        self.window.makeKeyAndOrderFront(nil)
+                        self.status.stringValue="Signaturkarte prüfen"
+                        self.log.string=error.localizedDescription
+                    }
                 }
             }
             return
         }
+        NSApp.activate(ignoringOtherApps:true)
+        guard let profile else {
+            closeGuide()
+            status.stringValue="Bitte erst die Signaturkarte einrichten und danach die PDFs erneut ablegen."
+            return
+        }
+        closeGuide()
         if pending==0 {outputs=[];log.string="";reveal.isEnabled=false}
         let color=ink
         var seen=Set<URL>()
@@ -367,7 +443,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pending+=1;resetButton.isEnabled=false;progress.startAnimation(nil)
             status.stringValue="Verarbeitung läuft …"
             queue.addOperation { [weak self] in
-                let result=Result {try autoreleasepool {try Document(url).convert(url,profile:profile,ink:color)}}
+                let result=Result {try autoreleasepool {try Document(url).convert(url,profile:profile.hashes,ink:color)}}
                 DispatchQueue.main.async {
                     guard let self else {return}
                     self.pending-=1
@@ -403,7 +479,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Autor und Herausgeber
         Matthias Schrader · © 2026
 
-        Die App verarbeitet PDFs lokal und speichert Prüfsummen deiner Unterschrift im Schlüsselbund dieses Mac.
+        Die App verarbeitet PDFs lokal und speichert Prüfsummen und ein kleines Bild deiner Unterschrift im Schlüsselbund dieses Mac.
 
         Apache License 2.0
         Die Lizenztexte enthalten die Bedingungen zu Gewährleistung und Haftung.

@@ -9,6 +9,37 @@ struct Problem: LocalizedError {
     var errorDescription: String? { message }
 }
 
+struct StoredProfile: Codable {
+    let hashes:Set<Data>
+    let preview:Data?
+    var image:NSImage? {preview.flatMap { NSImage(data:$0) }}
+    static func decode(_ data:Data) throws -> StoredProfile {
+        let decoder=JSONDecoder()
+        if let current=try? decoder.decode(Self.self,from:data) {return current}
+        return StoredProfile(hashes:try decoder.decode(Set<Data>.self,from:data),preview:nil)
+    }
+}
+
+extension StoredProfile {
+    init(_ stroke:Stroke) throws {
+        guard let bitmap=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:320,pixelsHigh:88,
+            bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,
+            bytesPerRow:0,bitsPerPixel:0),let c=NSGraphicsContext(bitmapImageRep:bitmap)?.cgContext else {
+            throw Problem("Vorschaubild konnte nicht erstellt werden.")
+        }
+        c.clear(CGRect(x:0,y:0,width:320,height:88))
+        let bounds=stroke.shape.boundingBox
+        let scale=min(312/bounds.width,80/bounds.height)
+        c.translateBy(x:160,y:44);c.scaleBy(x:scale,y:scale)
+        c.translateBy(x:-bounds.midX,y:-bounds.midY)
+        c.addPath(stroke.shape);c.setFillColor(Ink.royal.color.cgColor);c.fillPath()
+        guard let png=bitmap.representation(using:.png,properties:[:]) else {
+            throw Problem("Vorschaubild konnte nicht gespeichert werden.")
+        }
+        self.init(hashes:stroke.hashes,preview:png)
+    }
+}
+
 enum Profile {
     static let query: [String:Any] = [
         kSecClass as String:kSecClassGenericPassword,
@@ -16,16 +47,16 @@ enum Profile {
         kSecAttrAccount as String:"preview",
         kSecAttrSynchronizable as String:false
     ]
-    static func read() throws -> Set<Data>? {
+    static func read() throws -> StoredProfile? {
         var q=query; q[kSecReturnData as String]=true
         var item: CFTypeRef?
         let status=SecItemCopyMatching(q as CFDictionary,&item)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data=item as? Data else { throw Problem("Schlüsselbund nicht verfügbar.") }
-        return try JSONDecoder().decode(Set<Data>.self,from:data)
+        return try StoredProfile.decode(data)
     }
-    static func save(_ hashes:Set<Data>) throws {
-        let values=[kSecValueData as String:try JSONEncoder().encode(hashes)]
+    static func save(_ profile:StoredProfile) throws {
+        let values=[kSecValueData as String:try JSONEncoder().encode(profile)]
         var status=SecItemUpdate(query as CFDictionary,values as CFDictionary)
         if status == errSecItemNotFound {
             var q=query; q[kSecValueData as String]=values[kSecValueData as String]
@@ -118,11 +149,11 @@ final class Document {
                 strokes.append(stroke)
             }
         }
-        if strokes.isEmpty {throw Problem("Keine passende Unterschrift gefunden. Füge in Vorschau eine schwarze Unterschrift ein und sichere das PDF. Scans werden nicht unterstützt.")}
+        if strokes.isEmpty {throw Problem("Keine passende Unterschrift gefunden. Füge in Apple Vorschau eine schwarze Unterschrift über „Unterschreiben“ ein und sichere das PDF mit ⌘S.")}
     }
     func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal) throws -> (URL,Int) {
         let hits=strokes.filter{$0.hashes.intersection(profile).count>=3}
-        if hits.isEmpty {throw Problem("Die gelernte Unterschrift wurde nicht erkannt.")}
+        if hits.isEmpty {throw Problem("Verwende genau die schwarze Unterschrift aus Apple Vorschau, die du auf der Signaturkarte benutzt hast.")}
         var changes=[NSNumber:Data]()
         for hit in hits.reversed() {
             let key=NSNumber(value:hit.index)

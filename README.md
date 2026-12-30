@@ -4,11 +4,19 @@ Eine native App für Apple Silicon ab macOS 13. Sie färbt eine bereits mit Vors
 
 ## Anwendung
 
-1. Im Onboarding die Signaturkarte öffnen. In Vorschau über die Markierungsleiste eine Unterschrift einfügen und mit ⌘S sichern.
-2. In der App die erkannte Unterschrift bestätigen und die Tinte wählen.
-3. Ein PDF auf die App ziehen. Die Kopie liegt neben dem Original und endet auf _sig-ms.pdf. Bei gleichen Namen folgt eine Nummer.
+1. Beim ersten Start führt ein interaktiver Beispielfilm durch die Einrichtung. Wer bereits eine Unterschrift in Apple Vorschau hat, überspringt die beiden Schritte für Papier und Kamera per Kontrollkästchen. Über „Anleitungsfilm ansehen“ ist der Film später erneut abrufbar.
+2. „Signaturkarte in Vorschau öffnen“ wählen. In Vorschau die Werkzeugleiste über das Stiftsymbol einblenden und „Unterschreiben“ anklicken.
+3. Falls nötig, dunkel auf weißem Papier unterschreiben. In Vorschau „Kamera“ wählen, das Blatt vor die Kamera halten, die Schrift an der blauen Linie ausrichten und mit „Fertig“ bestätigen. Alternativ die Unterschrift in Vorschau per Trackpad erstellen.
+4. Genau eine schwarze Unterschrift aus der Liste anklicken, in den Rahmen ziehen und die Karte mit ⌘S sichern. In Unterschrift Blau die Form prüfen und bestätigen.
+5. In Apple Vorschau dieselbe schwarze Unterschrift in das gewünschte PDF einsetzen und mit ⌘S sichern. In Unterschrift Blau die Ausgabefarbe wählen und das PDF auf das Fenster ziehen. Die Kopie liegt neben dem Original und endet auf _sig-ms.pdf. Bei gleichen Namen folgt eine Nummer.
 
-Immer dieselbe gespeicherte Vorschau-Signatur verwenden. Eine neu geschriebene Unterschrift hat andere Kurven. Scans werden nicht unterstützt. Die Erkennung prüft keine Identität. Das Ergebnis vor der Weitergabe ansehen.
+Das Vorschaubild im Fenster bleibt königsblau. Profile aus 2.2 funktionieren weiterhin. „Vorschaubild ergänzen“ liest die passende Unterschrift einmalig über die Karte ein. „Unterschrift vergessen“ löscht das lokale Profil einschließlich Bild. Die App setzt keine Unterschrift in ein leeres PDF ein.
+
+Die Erkennung unterstützt nur die gelernte schwarze Vektorform aus Vorschau. Scans, Fotos, Signaturen anderer Anwendungen und neu geschriebene Varianten werden nicht unterstützt. Die Erkennung prüft keine Identität. Das Ergebnis vor der Weitergabe ansehen.
+
+## Film exportieren
+
+Der Film wird lokal mit AppKit gezeichnet. Er verwendet ausschließlich eine fiktive Form. Für die optionale MP4-Ausgabe mit installiertem FFmpeg und libx264 genügt bash scripts/film.sh. Der Film liegt anschließend in .build/film/Signaturkarte.mp4. Die App benötigt kein FFmpeg.
 
 ## Lokaler Build
 

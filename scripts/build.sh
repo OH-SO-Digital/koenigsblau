@@ -6,7 +6,7 @@ work="${WORK:-$PWD/.build}"
 bash scripts/deps.sh "$work"
 cd src
 clang++ -std=c++20 -fobjc-arc -O2 -mmacosx-version-min=13.0 -I"$work/qpdf-12.4.4/include" -c Bridge.mm -o "$work/Bridge.o"
-swiftc -swift-version 5 -module-cache-path "$work/cache" -target arm64-apple-macosx13.0 -O -import-objc-header Bridge.h Ink.swift Card.swift main.swift "$work/Bridge.o" "$work/qb/libqpdf/libqpdf.a" "$work/jb/libjpeg.a" -lc++ -lz -o "$work/UnterschriftBlau"
+swiftc -swift-version 5 -module-cache-path "$work/cache" -target arm64-apple-macosx13.0 -O -import-objc-header Bridge.h Ink.swift Card.swift Film.swift Guide.swift main.swift "$work/Bridge.o" "$work/qb/libqpdf/libqpdf.a" "$work/jb/libjpeg.a" -lc++ -lz -o "$work/UnterschriftBlau"
 swiftc -module-cache-path "$work/cache" Icon.swift -o "$work/make-icon"
 "$work/make-icon" "$work/AppIcon.iconset"
 cd ..
