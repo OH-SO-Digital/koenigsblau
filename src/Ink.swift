@@ -47,15 +47,27 @@ enum Profile {
         kSecAttrAccount as String:"preview",
         kSecAttrSynchronizable as String:false
     ]
-    static func read() throws -> StoredProfile? {
-        var q=query; q[kSecReturnData as String]=true
+    // A non-empty JSON null replaces the entire value when macOS permits
+    // updating a legacy item but refuses to remove its container.
+    private static let emptyValue = Data("null".utf8)
+
+    private static func value(matching identity: [String: Any]) throws -> Data? {
+        var request = identity
+        request[kSecReturnData as String] = true
         var item: CFTypeRef?
-        let status=SecItemCopyMatching(q as CFDictionary,&item)
+        let status = SecItemCopyMatching(request as CFDictionary, &item)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data=item as? Data else { throw Problem("Schlüsselbund nicht verfügbar.") }
+        guard status == errSecSuccess else { throw keychainError(status) }
+        guard let data = item as? Data else { throw Problem("Schlüsselbund konnte nicht gelesen werden.") }
+        return data
+    }
+
+    static func read(matching identity: [String: Any] = query) throws -> StoredProfile? {
+        guard let data = try value(matching: identity), data != emptyValue else { return nil }
         return try StoredProfile.decode(data)
     }
-    static func save(_ profile:StoredProfile) throws {
+
+    static func save(_ profile: StoredProfile, matching query: [String: Any] = Profile.query) throws {
         let values=[kSecValueData as String:try JSONEncoder().encode(profile)]
         var status=SecItemUpdate(query as CFDictionary,values as CFDictionary)
         if status == errSecItemNotFound {
@@ -87,7 +99,9 @@ enum Profile {
         try deleteItem(matching: query)
     }
 
-    static func deleteItem(matching identity: [String: Any]) throws {
+    static func deleteItem(matching identity: [String: Any],
+                           delete: (CFDictionary) -> OSStatus = SecItemDelete,
+                           update: (CFDictionary, CFDictionary) -> OSStatus = SecItemUpdate) throws {
         // Resolve the same local item as read(), then delete only that specific record.
         var lookup = identity
         lookup[kSecReturnPersistentRef as String] = true
@@ -99,9 +113,29 @@ enum Profile {
         guard let reference = result as? Data, !reference.isEmpty else {
             throw Problem("Der Schlüsselbundeintrag konnte nicht eindeutig bestimmt werden.")
         }
-        let item = [kSecValuePersistentRef as String: reference]
-        let status = SecItemDelete(item as CFDictionary)
+        // On macOS kSecMatchItemList limits both writes to the resolved item.
+        var item = identity
+        item[kSecMatchItemList as String] = [reference]
+        let status = delete(item as CFDictionary)
         let remaining = SecItemCopyMatching(lookup as CFDictionary, &result)
+        if status == errSecInvalidOwnerEdit, remaining == errSecSuccess,
+           result as? Data == reference {
+            // Only replace the payload. Never change the owner or access controls.
+            let values = [kSecValueData as String: emptyValue]
+            let changed = update(item as CFDictionary, values as CFDictionary)
+            if changed == errSecInvalidOwnerEdit,
+               let service = identity[kSecAttrService as String] as? String,
+               let account = identity[kSecAttrAccount as String] as? String {
+                throw Problem("macOS blockiert das Löschen (−25244). Suche in der Schlüsselbundverwaltung nach „\(service)“. Entferne nur den Eintrag mit dem Account „\(account)“ und starte Königsblau neu.")
+            }
+            guard changed == errSecSuccess || changed == errSecItemNotFound else {
+                throw keychainError(changed)
+            }
+            if let stored = try value(matching: identity), stored != emptyValue {
+                throw Problem("Das Profil ist weiterhin im Schlüsselbund vorhanden.")
+            }
+            return
+        }
         try checkDeletion(status, remaining: remaining)
     }
 }
