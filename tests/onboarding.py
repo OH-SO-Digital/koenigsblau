@@ -60,7 +60,7 @@ def test_ac24_optional_page_stamp():
 
 def test_ac25_optional_tinted_preview():
     assert "Signaturkarte bearbeiten" in main
-    assert "initialsImage.image = profile?.initialsImage(in: ink, active: stampSwitch.state == .on)" in main
+    assert "profile?.initialsImage(in: ink, active: stampSwitch.state == .on)" in main
     assert "initialsBlock.isHidden = !visible" in (src / "DropView.swift").read_text()
 
 
@@ -93,12 +93,22 @@ def test_ac28_initials_control():
 
 
 def test_ac30_separate_blocks():
-    """AC-30: both captions and the switch are centered within their own block."""
-    for control, area in (("dropTitle", "signatureBlock"), ("stampLabel", "initialsBlock"), ("stampSwitch", "initialsBlock")):
+    """AC-30: the drop prompt and the switch are centered within their own block."""
+    for control, area in (("dropTitle", "signatureBlock"), ("stampSwitch", "initialsBlock")):
         assert f"{control}.centerXAnchor.constraint(equalTo: drop.{area}.centerXAnchor)" in main
     assert "resetButton.leadingAnchor.constraint(equalTo: drop.signatureBlock.leadingAnchor" in main
-    assert "stampSwitch.centerYAnchor.constraint(equalTo: resetButton.centerYAnchor)" in main
+
+
+def test_ac31_ink_alignment():
+    """AC-31: top-left trash, aligned previews with only the switch below the initials."""
+    assert "resetButton.centerYAnchor.constraint(equalTo: drop.signatureBlock.topAnchor" in main
+    assert 'stampLabel' not in main
+    assert 'stampSwitch.setAccessibilityLabel(L("Kürzel ergänzen"))' in main
+    assert "stampSwitch.centerYAnchor.constraint(equalTo: dropTitle.centerYAnchor)" in main
+    assert "initialsImage.bottomAnchor.constraint(equalTo: previewImage.bottomAnchor)" in main
+    assert "dropHint.centerYAnchor.constraint(equalTo: drop.signatureBlock.bottomAnchor" in main
 
 
 test_ac28_initials_control()
 test_ac30_separate_blocks()
+test_ac31_ink_alignment()

@@ -98,6 +98,42 @@ final class DropView: NSView {
 
 // Keep the original ink recognizable on a small sheet of paper in dark mode.
 final class SignaturePreview: NSImageView {
+    // The two stored masks have different transparent margins. Align only the
+    // display copies, keeping the full resolution stamping mask untouched.
+    func setPreview(_ source: NSImage?, alignInk: Bool) {
+        guard alignInk, let source,
+              let cg = source.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let bitmap = CGContext(data: nil, width: cg.width, height: cg.height,
+                  bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue),
+              let pixels = bitmap.data?.assumingMemoryBound(to: UInt8.self) else {
+            image = source
+            return
+        }
+        bitmap.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+        func hasInk(_ y: Int) -> Bool {
+            let row = pixels.advanced(by: y * bitmap.bytesPerRow)
+            return (0..<cg.width).contains { row[4 * $0 + 3] > 16 }
+        }
+        let rows = 0..<cg.height
+        guard let top = rows.first(where: hasInk), let bottom = rows.last(where: hasInk) else {
+            image = source
+            return
+        }
+
+        // Bitmap rows run downward, AppKit drawing coordinates upward.
+        let margin: CGFloat = 4.0 / 66.0
+        let below = CGFloat(cg.height - 1 - bottom) / CGFloat(cg.height)
+        let inkHeight = CGFloat(bottom - top + 1) / CGFloat(cg.height)
+        let scale = min(1, (1 - 2 * margin) / inkHeight)
+        image = NSImage(size: source.size, flipped: false) { rect in
+            let width = rect.width * scale, height = rect.height * scale
+            source.draw(in: NSRect(x: rect.midX - width / 2,
+                y: rect.minY + rect.height * margin - below * height, width: width, height: height))
+            return true
+        }
+    }
+
     override func viewDidMoveToSuperview() {
         super.viewDidMoveToSuperview()
         // NSImageView registers its own PDF and image destinations by default.

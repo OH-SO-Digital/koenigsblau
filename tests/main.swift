@@ -221,6 +221,26 @@ func testAC30DropPanels() {
 testAC30DropPanels()
 print("OK – AC-30 two blocks, one drop target and full width without initials")
 
+// AC-31. Transparent margins must not change the baseline of the visible marks.
+func inkBottomMargin(_ bottom: CGFloat, _ height: CGFloat) -> CGFloat {
+    let source = NSImage(size: NSSize(width: 102, height: 66), flipped: false) { _ in
+        NSColor.black.setFill()
+        NSRect(x: 20, y: bottom, width: 62, height: height).fill()
+        return true
+    }
+    let preview = SignaturePreview()
+    preview.setPreview(source, alignInk: true)
+    let bitmap = NSBitmapImageRep(data: preview.image!.tiffRepresentation!)!
+    let last = (0..<bitmap.pixelsHigh).last {
+        bitmap.colorAt(x: bitmap.pixelsWide / 2, y: $0)!.alphaComponent > 0.5
+    }!
+    return CGFloat(bitmap.pixelsHigh - last - 1) * 66 / CGFloat(bitmap.pixelsHigh)
+}
+let signatureMargin = inkBottomMargin(2, 62)
+let initialsMargin = inkBottomMargin(23, 20)
+precondition(abs(signatureMargin - initialsMargin) < 1 && signatureMargin > 0, "AC-31: visible ink baseline")
+print("OK – AC-31 shared ink baseline despite different transparent margins")
+
 // AC-17. The synthetic input carries both document properties and XMP.
 let tagged = dir.appendingPathComponent("Source.pdf")
 let xmp = "<x:xmpmeta xmlns:x='adobe:ns:meta/'>Synthetic-XMP</x:xmpmeta>"
