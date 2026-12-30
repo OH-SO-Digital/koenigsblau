@@ -1,6 +1,6 @@
 # Königsblau
 
-[English](README.md)
+[**Aktuelles DMG herunterladen**](https://github.com/OH-SO-Digital/koenigsblau/releases/latest) · [English](README.md)
 
 Die App, das Signaturformular und der Anleitungsfilm folgen der macOS-Sprachwahl (Deutsch oder Englisch) und dem hellen oder dunklen Erscheinungsbild. Das Unterschriftsfeld der Karte bleibt weiß.
 
@@ -10,16 +10,22 @@ Eine native App für Apple Silicon ab macOS 13. Sie färbt eine bereits mit Vors
 
 Der 12,5 Sekunden lange Kurzfilm zeigt die Farbwahl und das Ablegen eines PDFs. „Überspringen“ oder Escape führt direkt zur Einrichtung. Bei vorhandenem Profil oder aktivierter Option „Bewegung reduzieren“ startet der Film nur auf Wunsch. „Königsblau → Kurzfilm ansehen“ spielt ihn erneut ab.
 
-1. Beim ersten Start öffnet „Signaturkarte öffnen“ die Karte direkt in der Apple-Vorschau-App. Bei Bedarf zeigt „Anleitungsfilm ansehen“ die Einrichtung und Verwendung Schritt für Schritt.
+1. Wer auch mit Kürzel paraphieren möchte, schaltet „Kürzel“ ein. Sonst bleibt das rechte Feld grau. „Signaturkarte öffnen“ öffnet die Karte in der Apple-Vorschau-App. Bei Bedarf zeigt „Anleitungsfilm ansehen“ die Einrichtung und Verwendung Schritt für Schritt.
 2. In Vorschau auf „Unterschreiben“ klicken. Fehlt die Taste, erst „Markierungen“ anklicken.
 3. Falls nötig, dunkel auf weißem Papier unterschreiben. In Vorschau „Kamera“ wählen, das Blatt vor die Kamera halten, die Schrift an der blauen Linie ausrichten und mit „Fertig“ bestätigen. Alternativ die Unterschrift in Vorschau per Trackpad erstellen.
-4. Genau eine schwarze Unterschrift aus der Liste anklicken, in den Rahmen ziehen und die Karte mit ⌘S sichern. In der App „Königsblau“ die Form prüfen und bestätigen.
-5. In Apple Vorschau dieselbe schwarze Unterschrift in die gewünschten PDFs einsetzen und jedes Dokument mit ⌘S sichern. In Königsblau die Tinte wählen. Ein PDF oder mehrere gemeinsam auf das blaue Feld oder das App-Symbol ziehen. Die Kopien liegen neben den Originalen. Fehlt die Schreibberechtigung, wählst du einen Zielordner für den Stapel. Die App entfernt Dokumenteigenschaften und XMP-Metadaten auf Dokumentebene. Prüfe vor dem Teilen auch Inhalte, Kommentare und Anhänge auf persönliche Angaben. Bewahre das Original für die Archivierung auf. Je nach Tinte endet ihr Dateiname auf `_sig_blue.pdf` (Königsblau), `_sig_turquoise.pdf` (Türkisblau) oder `_sig_dark_blue.pdf` (Blauschwarz). Bei gleichen Namen folgt eine Nummer.
+4. Die schwarze Unterschrift links einsetzen. Falls aktiviert, rechts das Kürzel als eigene schwarze Vorschau-Unterschrift einsetzen. Mit ⌘S sichern und die Vorschau in Königsblau bestätigen. Unter „Königsblau → Signaturkarte bearbeiten …“ lässt sich das Kürzel später ergänzen, ersetzen oder einzeln entfernen.
+5. In Apple Vorschau dieselbe schwarze Unterschrift, das gespeicherte Kürzel oder beides in die gewünschten PDFs einsetzen und jedes Dokument mit ⌘S sichern. In Königsblau die Tinte wählen. Ein PDF oder mehrere gemeinsam auf das blaue Feld oder das App-Symbol ziehen. Die Kopien liegen neben den Originalen. Fehlt die Schreibberechtigung, wählst du einen Zielordner für den Stapel. Die App entfernt Dokumenteigenschaften und XMP-Metadaten auf Dokumentebene. Prüfe vor dem Teilen auch Inhalte, Kommentare und Anhänge auf persönliche Angaben. Bewahre das Original für die Archivierung auf. Je nach Tinte endet ihr Dateiname auf `_sig_blue.pdf` (Königsblau), `_sig_turquoise.pdf` (Türkisblau) oder `_sig_dark_blue.pdf` (Blauschwarz). Bei gleichen Namen folgt eine Nummer.
 6. Unter der Zusammenfassung zeigt Königsblau jede eingefärbte Seite einmal mit Dateinamen und Seitenzahl. Zum Vergrößern das Miniaturbild anklicken. Die nächste Verarbeitung ersetzt die Vorschauen. Verursacht ein PDF einen Fehler, laufen die übrigen Dateien weiter.
 
-Beim Farbwechsel zeigt das Unterschriftsfeld sofort die gewählte Tinte. Bereits gespeicherte Dateien und ihre Seitenvorschauen behalten ihre Farbe. Profile aus 2.2 funktionieren weiterhin. „Vorschaubild ergänzen“ liest die passende Unterschrift einmalig über die Karte ein. Der Papierkorb im blauen Feld löscht nach der Bestätigung „Wirklich löschen?“ das lokale Profil einschließlich Bild. Die App setzt keine Unterschrift in ein leeres PDF ein.
+Beim ersten Start ist Königsblau ausgewählt. Die App speichert die letzte Auswahl im Farbmenü automatisch und öffnet sich beim nächsten Start wieder mit dieser Tinte. Beim Farbwechsel zeigt das Unterschriftsfeld sofort die gewählte Tinte. Bereits gespeicherte Dateien und ihre Seitenvorschauen behalten ihre Farbe. Profile aus 2.2 funktionieren weiterhin. „Vorschaubild ergänzen“ liest die passende Unterschrift einmalig über die Karte ein. Der Papierkorb im blauen Feld löscht nach der Bestätigung „Wirklich löschen?“ das lokale Profil einschließlich Bild. Die App fügt die vollständige Unterschrift nie selbst ein.
 
-Die Erkennung unterstützt nur die gelernte schwarze Vektorform aus Vorschau. Scans, Fotos, Signaturen anderer Anwendungen und neu geschriebene Varianten werden nicht unterstützt. Die Erkennung prüft keine Identität. Das Ergebnis vor der Weitergabe ansehen.
+### Fehlende Kürzel ergänzen
+
+Vorhandene schwarze Zeichen von der Signaturkarte färbt Königsblau immer ein. Wer ein Kürzel hinterlegt hat, kann zusätzlich „Fehlende Kürzel unten rechts ergänzen“ einschalten. Der Schalter startet ausgeschaltet. Aktiviert gilt er auch für Dokumente ganz ohne Unterschrift und für jedes PDF im Stapel.
+
+Königsblau ergänzt unten rechts pro Seite ein Kürzel, wenn weder deine Unterschrift noch dein Kürzel erkannt wurde und die Seite kein erkanntes Unterschriftenfeld hat. Bereits bearbeitete Seiten mit einer Markierung dieser Version bleiben frei von weiteren Abdrücken. Berücksichtigt werden PDF-Signaturfelder und typische einzelne Textzeilen wie „Unterschrift“ oder „Signature“. Gescannte Felder, reine Linien oder abweichende Beschriftungen können unentdeckt bleiben. Vor dem Teilen die Kopien prüfen. Die Vorschau der geänderten Seiten zeigt „Kürzel ergänzt“ für neu gesetzte Zeichen.
+
+Die Erkennung unterstützt nur die gelernten schwarzen Vektorformen aus Vorschau. Scans, Fotos, Signaturen anderer Anwendungen und neu geschriebene Varianten werden nicht unterstützt. Die Erkennung prüft keine Identität. Das Ergebnis vor der Weitergabe ansehen.
 
 ## Film exportieren
 

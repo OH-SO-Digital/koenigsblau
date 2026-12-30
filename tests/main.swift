@@ -48,6 +48,16 @@ if CommandLine.arguments.contains("--locale-test") {
         let corner = pixels.colorAt(x:12, y:12)!.usingColorSpace(.sRGB)!
         let field = pixels.colorAt(x:pixels.pixelsWide/2, y:pixels.pixelsHigh/2)!.usingColorSpace(.sRGB)!
         precondition((corner.redComponent < 0.5) == dark && field.redComponent > 0.94)
+        // AC-21. Check disabled and enabled field backgrounds in both appearances.
+        precondition(page.string!.contains(english ? "Initials":"Kürzel"))
+        let disabled=pixels.colorAt(x: pixels.pixelsWide*80/100,y:pixels.pixelsHigh*56/100)!.usingColorSpace(.sRGB)!
+        let enabledCard=try Card.data(darkMode:dark,includeInitials:true)
+        let enabledDoc=PDFDocument(data:enabledCard)!
+        let enabledPage=enabledDoc.page(at:0)!
+        let view=withExtendedLifetime(enabledDoc){ enabledPage.thumbnail(of:NSSize(width:440,height:282),for:.mediaBox) }
+        let enabled=NSBitmapImageRep(data:view.tiffRepresentation!)!
+        let white=enabled.colorAt(x:enabled.pixelsWide*80/100,y:enabled.pixelsHigh*56/100)!.usingColorSpace(.sRGB)!
+        precondition(disabled.redComponent<0.97 && white.redComponent>0.99)
         let movie = Bundle.main.url(forResource: dark ? "Anleitung-Dark" : "Anleitung", withExtension: "mp4")!
         precondition(movie.path.contains("/\(language).lproj/"))
         MovieView.switchMovie(player, to: movie)
@@ -161,6 +171,25 @@ let doc = try Document(url)
 do { _ = try doc.convert(url,profile:[]); fatalError("unknown profile") }
 catch { precondition(error.localizedDescription.contains("Apple Vorschau")) }
 var outputs = Set<Data>()
+// AC-8. The first launch defaults to Royal Blue. Each subsequent launch
+// respects only this user's last selection, with stable keys across updates.
+func testInkPreference() {
+    let name = "app.koenigsblau.test.ink." + UUID().uuidString
+    let defaults = UserDefaults(suiteName:name)!
+    defer { defaults.removePersistentDomain(forName:name) }
+    precondition(Ink.saved(in:defaults) == .royal && defaults.object(forKey:"ink") == nil)
+    for (code,shade) in [(1,Ink.ocean),(2,.midnight),(0,.royal)] {
+        shade.save(in:defaults)
+        let reopened = UserDefaults(suiteName:name)!
+        precondition(reopened.object(forKey:"ink") as? Int == code && Ink.saved(in:reopened) == shade)
+    }
+    for invalid:Any in ["1","",57,-2] {
+        defaults.set(invalid,forKey:"ink")
+        precondition(Ink.saved(in:defaults) == .royal)
+    }
+}
+testInkPreference()
+print("OK – AC-8 first launch, previous ink, invalid value and all 3 saved choices")
 // AC-8. Each ink has its own English filename and collision counter.
 let expectedInks: [(Ink,String,[Int])] = [
     (.royal, "blue", [65,105,225]),
@@ -277,11 +306,12 @@ precondition(playable && tracks.filter { $0.mediaType == .video }.count == 1)
 precondition(!tracks.contains { $0.mediaType == .audio } && duration.seconds > 49)
 let card = try Card.data()
 let instructions = PDFDocument(data:card)?.string ?? ""
+guard instructions.contains("Kürzel") else {print("AC-21: initials field missing");exit(21)}
 precondition(instructions.contains("„Unterschreiben“") && instructions.contains("„Markierungen“"))
 precondition(instructions.contains("KÖNIGSBLAU") && instructions.contains("„Königsblau“"))
 precondition(!instructions.contains("Markierungsleiste"))
 try card.write(to:url)
-do { _ = try Document(url); fatalError("empty card accepted") }
+do { _ = try Document(url).convert(url, profile:learned); fatalError("empty card accepted") }
 catch { precondition(error.localizedDescription.contains("Keine passende")) }
 // AC-2. Legacy profiles do not contain a preview. A new one round-trips.
 let stroke = doc.strokes[0]
@@ -337,3 +367,160 @@ do {
     try Profile.checkDeletion(errSecAuthFailed, remaining: errSecSuccess)
     fatalError("Keychain denial ignored")
 } catch { precondition(error.localizedDescription.contains(String(errSecAuthFailed))) }
+
+// AC-21 to AC-25. Synthetic Preview-style paths. Deliberately write the right mark first.
+let shortMark = "0 0 m 3 15 8 19 11 4 c 17 9 21 24 25 4 c 28 20 29 15 33 12 c 37 6 38 22 42 15 c 40 5 35 2 30 5 c 20 3 9 7 0 0 c h"
+let initialsStream = "q /Cs1 cs 0 sc \(shortMark) f Q\n"
+let initialBox = "q 1.5 0 0 1.5 315 94 cm\n" + initialsStream + "Q\n"
+let fullBox = "q 1 0 0 1 65 96 cm\n" + marked + "Q\n"
+func sheet(_ contents:String, _ name:String) throws -> URL {
+    let u=dir.appendingPathComponent(name+".pdf")
+    let header=pageHeader.replacingOccurrences(of:"200 100",with:"440 282")
+    try makePDF(["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count 1 /Kids [3 0 R] >>",header+"4 0 R >>",stream(contents)]).write(to:u)
+    return u
+}
+let bothCard=try sheet(initialBox+fullBox,"Double")
+let fullCard=try sheet(fullBox,"Full")
+let shortCard=try sheet(initialBox,"Initials")
+let cardVersion=try Data(contentsOf:fullCard)
+let signatureOnly=try Card.enroll(cardVersion,includeInitials:false,existing:nil)
+let changedCard=try sheet(fullBox,"Resaved")
+try Data(contentsOf:bothCard).write(to:changedCard,options:.atomic)
+do {
+    try Card.validateSnapshot(cardVersion,at:changedCard)
+    fatalError("AC-22 unconfirmed card accepted")
+} catch { precondition(error is Problem) }
+try cardVersion.write(to:changedCard,options:.atomic)
+try Card.validateSnapshot(cardVersion,at:changedCard)
+let dual=try Card.enroll(Data(contentsOf:bothCard),includeInitials:true,existing:nil)
+let right=try Document(shortCard).strokes[0].hashes
+precondition(dual.hashes==learned && dual.initials?.preview != nil && signatureOnly.initials==nil,"AC-22 spatial assignment")
+for (u,enabled) in [(shortCard,false),(shortCard,true),(bothCard,false),(fullCard,true),
+                    (try sheet(fullBox+fullBox,"TwoLeft"),true),
+                    (try sheet("q 1 0 0 1 65 96 cm 0 0 30 10 re W n q /Cs1 cs 0 sc 0 0 m 10 0 20 0 30 0 c 40 0 50 0 60 0 c 60 3 60 7 60 10 c 40 10 20 10 0 10 c 0 7 0 3 0 0 c h f Q Q\n","HalfBar"),false),
+                    (try sheet("q 65 96 20 60 re W n\n"+fullBox+"Q\n","Clipped"),false),
+                    (try sheet(fullBox+"q 315 94 28 42 re W n\n"+initialBox+"Q\n","ClippedInitials"),true),
+                    (try sheet(fullBox+"q 1 0 0 1 314 95 cm\n"+marked+"Q\n","Duplicate"),true),
+                    (try sheet("q 1 0 0 1 250 96 cm\n"+marked+"Q\n","Crossing"),false)] {
+    do { _=try Card.enroll(Data(contentsOf:u),includeInitials:enabled,existing:nil); fatalError("AC-22 ambiguous card accepted: \(u.lastPathComponent)") }
+    catch { precondition(error is Problem) }
+}
+let extended=try Card.enroll(Data(contentsOf:shortCard),includeInitials:true,existing:signatureOnly)
+let savedDual=try StoredProfile.decode(JSONEncoder().encode(extended))
+precondition(savedDual.hashes==signatureOnly.hashes && savedDual.preview==signatureOnly.preview)
+precondition(savedDual.initials?.hashes==right && savedDual.initials?.preview != nil)
+let oldJSON=try JSONEncoder().encode(signatureOnly)
+let oldDecoded=try StoredProfile.decode(oldJSON)
+precondition(oldDecoded.initials==nil && oldDecoded.hashes==dual.hashes)
+var removed=savedDual
+removed.initials=nil
+let clean=try StoredProfile.decode(JSONEncoder().encode(removed))
+precondition(clean.initials==nil && clean.preview==signatureOnly.preview)
+let initialsPreview=Set(Ink.allCases.compactMap {savedDual.initialsImage(in:$0)?.tiffRepresentation})
+precondition(initialsPreview.count==3 && clean.initialsImage(in:.royal)==nil,"AC-25 preview follows ink")
+print("OK – AC-22 / AC-23 / AC-25 positional fields, off, duplicates, add, remove and color")
+let foreign=marked.replacingOccurrences(of:"5 38",with:"12 47")
+// AC-24. A signature inside a shared graphics state must not consume the surrounding operators.
+let grouped = marked.replacingOccurrences(of:"q /Cs1",with:"/Cs1").replacingOccurrences(of:"f Q",with:"f 0 sc")
+let sharedURL=try sheet("q 1 0 0 1 65 96 cm\n"+grouped+initialsStream+"Q\n","Shared")
+let shared=try Document(sharedURL)
+precondition(shared.strokes.count==2 && shared.strokes[0].matches(learned),"AC-24 shared color space")
+let sharedCopy=try shared.convert(sharedURL,profile:learned)[0]
+let sharedOutput=try Document(sharedCopy.file)
+precondition(sharedCopy.signatures==1 && sharedCopy.initials==0 && sharedOutput.strokes.count==1 && sharedOutput.strokes[0].matches(right))
+precondition(String(decoding:sharedOutput.pdf.streams[0],as:UTF8.self).contains("0 sc\n"+initialsStream))
+print("OK – AC-24 shared graphics state, second mark intact")
+
+// The same content stream is shared by pages with different rotations and an inherited /Sig field.
+let batchURL=dir.appendingPathComponent("BatchStamp.pdf")
+let rootPages="<< /Type /Pages /Count 7 /Kids [3 0 R 4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R] >>"
+let rotatedHeader=pageHeader.replacingOccurrences(of:"200 100",with:"260 170")
+func rotatedPage(_ angle:Int,_ content:Int=10,_ annots:String="") -> String {
+    rotatedHeader+"\(content) 0 R /Rotate \(angle) /CropBox [15 25 245 145] \(annots) >>"
+}
+let batchBytes=makePDF(["<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [13 0 R] >> >>",rootPages,
+    rotatedPage(0),rotatedPage(90),rotatedPage(180),rotatedPage(270),
+    rotatedPage(0,11),rotatedPage(0,10,"/Annots [12 0 R]"),rotatedPage(0,14),
+    stream("0.5 g 0.7 0 0 0.7 23 0 cm 5 5 1 1 re f\n"),stream(marked),
+    "<< /Type /Annot /Subtype /Widget /Parent 13 0 R /Rect [21 40 84 60] /P 8 0 R >>",
+    "<< /FT /Sig /Kids [12 0 R] /T (Signature) >>", stream(initialsStream+foreign)])
+try batchBytes.write(to:batchURL)
+let off=try Document(batchURL).convert(batchURL,profile:learned,initials:savedDual.initials)
+precondition(off.map(\.number)==[5,7] && off.map(\.initials)==[0,1] && off.map(\.addedInitials)==[false,false])
+let plain=try Document(off[0].file)
+precondition(plain.strokes.count==1 && !plain.strokes[0].matches(right))
+let bothKnown=try Document(sharedURL).convert(sharedURL,profile:learned,initials:savedDual.initials,addInitials:true)
+precondition(bothKnown.count==1 && bothKnown[0].signatures==1 && bothKnown[0].initials==1 && !bothKnown[0].addedInitials)
+let repeatCard=try sheet(initialBox+initialBox,"Repeated")
+let repeated=try Document(repeatCard).convert(repeatCard,profile:learned,initials:savedDual.initials)
+precondition(repeated[0].initials==2 && repeated[0].signatures==0)
+let untrained=try Document(batchURL).convert(batchURL,profile:learned)
+precondition(untrained.map(\.number)==[5])
+let blank=try sheet("0 g 1 1 1 1 re f\n","NoSignature")
+do { _=try Document(blank).convert(blank,profile:learned);fatalError("Off switch added initials") }
+catch { precondition(error is Problem) }
+for ink in Ink.allCases {
+    let batches=try [batchURL,blank].map {try Document($0).convert($0,profile:learned,initials:savedDual.initials,addInitials:true,ink:ink)}
+    let pages=batches[0]
+    precondition(pages.map(\.number)==[1,2,3,4,5,7] && batches[1].first?.initials==1)
+    precondition(pages.map(\.signatures)==[0,0,0,0,1,0] && pages.map(\.initials)==[1,1,1,1,0,1])
+    let copy=try Document(pages[0].file)
+    precondition(pages.map(\.addedInitials)==[true,true,true,true,false,false])
+    precondition(copy.strokes.count==1 && !copy.strokes[0].matches(right))
+    let streamText=copy.pdf.streams.map{String(decoding:$0,as:UTF8.self)}
+    precondition(streamText.contains{$0.contains(foreign)})
+    let rgb=ink.rgb.map{String($0)}.joined(separator:" ")
+    precondition(streamText.contains{$0.contains("q \(rgb) rg \(doc.strokes[0].path) f ")})
+    precondition(streamText.contains{$0.contains("q \(rgb) rg \(shortMark) ")})
+    precondition(streamText.filter{$0.contains("/KBInitials BMC")}.count==1)
+    do { _=try Document(pages[0].file).convert(pages[0].file,profile:learned,initials:savedDual.initials,addInitials:true)
+        fatalError("Double stamp on a processed page") } catch { precondition(error is Problem) }
+    for i in [0,1,2,3,4,5,6] {
+        let applied=copy.pdf.pageStreams[i].filter {streamText[$0.intValue].contains("/KBInitials BMC")}
+        precondition(applied.count==(i<4 ? 1:0))
+    }
+    for page in pages.prefix(4) {
+        guard let image=page.thumbnail(size:460),let bitmap=NSBitmapImageRep(data:image.tiffRepresentation!) else {fatalError("No thumbnail")}
+        var colored = 0
+        for y in 0..<bitmap.pixelsHigh {
+            for x in 0..<bitmap.pixelsWide {
+                guard let c=bitmap.colorAt(x:x,y:y)?.usingColorSpace(.sRGB), c.blueComponent-c.redComponent>0.12 else { continue }
+                precondition(x*2 > bitmap.pixelsWide && y*2 > bitmap.pixelsHigh, "AC-24 wrong corner on page \(page.number)")
+                colored += 1
+            }
+        }
+        precondition(colored>5,"AC-24 missing initials on page \(page.number)")
+    }
+    do { _=try Document(batches[1][0].file).convert(batches[1][0].file,profile:learned,initials:savedDual.initials,addInitials:true)
+        fatalError("Repeated stamp") } catch { precondition(error is Problem) }
+}
+// AC-24. A single color selection may cover a sequence of filled paths.
+let contiguous=try sheet("q /Cs1 cs 0 sc "+doc.strokes[0].path+"f "+shortMark+" f Q\n","Contiguous")
+let knownTwo=try Document(contiguous).convert(contiguous,profile:learned,initials:savedDual.initials,addInitials:true)
+precondition(knownTwo[0].signatures==1 && knownTwo[0].initials==1 && !knownTwo[0].addedInitials,"AC-24 consecutive fills")
+let onlySecond=try Document(contiguous).convert(contiguous,profile:[],initials:savedDual.initials,addInitials:true)
+precondition(onlySecond[0].signatures==0 && onlySecond[0].initials==1 && !onlySecond[0].addedInitials)
+let mergedInitial=try sheet("q\n /KBInitials BMC\n0 0 1 rg 5 5 1 1 re f\nEMC\nQ\n","Merged")
+do { _=try Document(mergedInitial).convert(mergedInitial,profile:learned,initials:savedDual.initials,addInitials:true)
+    fatalError("Duplicate after merging streams") } catch {precondition(error is Problem)}
+let reusedURL=dir.appendingPathComponent("Reused.pdf")
+let reused=makePDF(["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>",
+    rotatedPage(0,5),rotatedPage(270,5),stream("q /Cs1 cs 0 sc \(sideways) f Q\n")])
+try reused.write(to:reusedURL)
+let reusedPages=try Document(reusedURL).convert(reusedURL,profile:learned)
+precondition(reusedPages.map(\.number)==[1,2])
+// A printed signature caption should block insertion. An incidental word in prose should not.
+for (caption,exclude) in [("Unterschrift",true),("Signature:",true),("Unterschrift Auftraggeber",true),("Applicant Signature",true),("Ort, Datum, Unterschrift",true),("A signature is needed.",false)] {
+    let data=makePDF(["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+       "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 280 200] /Resources << /Font << /A 5 0 R >> >> /Contents 4 0 R >>",
+       stream("BT /A 11 Tf 20 50 Td (\(caption)) Tj ET\n"),"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"])
+    let file=dir.appendingPathComponent("Caption.pdf")
+    try data.write(to:file)
+    do {
+        let copies=try Document(file).convert(file,profile:learned,initials:savedDual.initials,addInitials:true)
+        precondition(!exclude && copies[0].addedInitials)
+    } catch {precondition(exclude && error.localizedDescription.contains("Keine Seite"))}
+}
+let finalBatch=try Data(contentsOf:batchURL)
+precondition(finalBatch==batchBytes)
+print("OK – AC-24 optional stamping, 4 rotations, crop, inherited field, original, existing initials, 3 inks, batch")

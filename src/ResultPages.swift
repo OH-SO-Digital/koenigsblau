@@ -53,17 +53,26 @@ struct ResultPagesView: View {
     private func tile(_ page: SavedPage, single: Bool) -> some View {
         let name = page.file.lastPathComponent
         let number = L("Seite %ld von %ld", page.number, page.total)
-        let caption = page.signatures == 1 ? L("1 Unterschrift") : L("%ld Unterschriften", page.signatures)
+        let signatureCount = page.signatures == 1 ? L("1 Unterschrift") : L("%ld Unterschriften", page.signatures)
+        let caption = [
+            page.signatures > 0 ? signatureCount : nil,
+            page.addedInitials ? L("Kürzel ergänzt") :
+                (page.initials > 0 ? (page.initials == 1 ? L("1 Kürzel") : L("%ld Kürzel", page.initials)) : nil)
+        ].compactMap { $0 }.joined(separator: " · ")
         return Button { results.selected = page } label: {
             let layout = single ? AnyLayout(HStackLayout(spacing: 18)) : AnyLayout(VStackLayout(spacing: 7))
             layout {
                 PageImage(page: page, size: 320)
-                    .frame(width: single ? 138 : 144, height: single ? 124 : 96)
+                    .frame(width: single ? 138 : 144, height: single ? 124 : 84)
                 VStack(alignment: single ? .leading : .center, spacing: single ? 5 : 2) {
                     Text(name).font(.system(size: single ? 13 : 12, weight: .medium))
                         .lineLimit(1).truncationMode(.middle)
                     Text(single ? "\(number) · \(caption) in \(page.ink.title)" : number)
                         .font(.system(size: 12)).foregroundStyle(.secondary)
+                    if !single {
+                        Text(caption).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.85)
+                            .foregroundStyle(Color.accentColor)
+                    }
                     if single {
                         Label(L("Seite vergrößern"), systemImage: "plus.magnifyingglass")
                             .foregroundStyle(Color.accentColor).padding(.top, 4)

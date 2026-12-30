@@ -7,6 +7,9 @@ Contact
 hi@oh-so.com
 https://oh-so.com/de/contact
 
+Source code on GitHub
+https://github.com/OH-SO-Digital/koenigsblau
+
 Managing directors
 Axel Averdung, Florian Langmack, Holger Blank, Matthias Schrader, Philipp Kafkoulas and Pia Schott
 
@@ -25,7 +28,7 @@ The application code is licensed under the Apache License 2.0. Third-party compo
 Privacy
 Königsblau processes your PDFs and signatures on this Mac. It does not upload documents, file names or signatures, create a user ID or send usage analytics.
 
-Once you confirm your signature, the app stores checksums and a small preview in the local keychain. Use the trash button in the signature area to remove this profile. Your saved PDFs and signature in Apple Preview remain intact. Your ink preference is stored locally.
+Once you confirm your signature, the app stores checksums and a small preview in the local keychain. If you confirm your initials, the app stores their checksums and image in the same profile. It only adds missing initials to PDF copies when you turn on the switch. You can remove your initials separately under Edit Signature Card. Use the trash button in the signature area to remove this profile. Your saved PDFs and signature in Apple Preview remain intact. Your ink preference is stored locally.
 
 The signature card is a temporary file. Königsblau tries to remove it when you finish or cancel setup. Copies may remain after a crash. If you save PDFs in a cloud folder, your provider may sync them.
 

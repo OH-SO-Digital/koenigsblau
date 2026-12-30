@@ -10,11 +10,23 @@ struct Problem: LocalizedError {
 }
 
 struct StoredProfile: Codable {
+    struct Initials: Codable {
+        let hashes: Set<Data>
+        let preview: Data
+    }
+    // Missing in earlier versions. Keep the signature fields at their original keys.
+    var initials: Initials? = nil
     let hashes:Set<Data>
     let preview:Data?
     var image:NSImage? {preview.flatMap { NSImage(data:$0) }}
     // Reuse the alpha of existing profiles without rewriting the user's Keychain item.
     func image(in ink: Ink) -> NSImage? {
+        Self.tinted(image, in: ink)
+    }
+    func initialsImage(in ink: Ink) -> NSImage? {
+        Self.tinted(initials.flatMap { NSImage(data: $0.preview) }, in: ink)
+    }
+    private static func tinted(_ image: NSImage?, in ink: Ink) -> NSImage? {
         guard let image else { return nil }
         return NSImage(size: image.size, flipped: false) { rect in
             image.draw(in: rect)
@@ -31,16 +43,19 @@ struct StoredProfile: Codable {
 }
 
 extension StoredProfile {
-    init(_ stroke:Stroke) throws {
-        guard let bitmap=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:320,pixelsHigh:88,
+    init(_ stroke:Stroke, compact: Bool = false) throws {
+        // Render the initials at print resolution. The alpha mask is the only stamp source.
+        let width = compact ? 408 : 320
+        let height = compact ? 264 : 88
+        guard let bitmap=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:width,pixelsHigh:height,
             bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,
             bytesPerRow:0,bitsPerPixel:0),let c=NSGraphicsContext(bitmapImageRep:bitmap)?.cgContext else {
             throw Problem(L("Vorschaubild konnte nicht erstellt werden."))
         }
-        c.clear(CGRect(x:0,y:0,width:320,height:88))
+        c.clear(CGRect(x:0,y:0,width:width,height:height))
         let bounds=stroke.shape.boundingBox
-        let scale=min(312/bounds.width,80/bounds.height)
-        c.translateBy(x:160,y:44);c.scaleBy(x:scale,y:scale)
+        let scale=min(CGFloat(width-8)/bounds.width,CGFloat(height-8)/bounds.height)
+        c.translateBy(x:CGFloat(width)/2,y:CGFloat(height)/2);c.scaleBy(x:scale,y:scale)
         c.translateBy(x:-bounds.midX,y:-bounds.midY)
         c.addPath(stroke.shape);c.setFillColor(Ink.royal.color.cgColor);c.fillPath()
         guard let png=bitmap.representation(using:.png,properties:[:]) else {
@@ -153,7 +168,18 @@ enum Profile {
 }
 
 enum Ink: Int, CaseIterable {
-    case royal, ocean, midnight
+    // Keep the numeric values used by previous releases.
+    case royal = 0, ocean = 1, midnight = 2
+
+    static func saved(in defaults: UserDefaults) -> Ink {
+        guard let value = defaults.object(forKey:"ink") as? Int else { return .royal }
+        return Ink(rawValue:value) ?? .royal
+    }
+
+    func save(in defaults: UserDefaults) {
+        defaults.set(rawValue,forKey:"ink")
+    }
+
     var title:String { [L("Königsblau"),L("Türkisblau"),L("Blauschwarz")][rawValue] }
     func labelColor(for appearance: NSAppearance) -> NSColor {
         guard appearance.usesDarkColors else { return color }
@@ -171,8 +197,8 @@ enum Ink: Int, CaseIterable {
 }
 struct Stroke {
     let index:Int, range:NSRange, path:String, shape:CGPath, hashes:Set<Data>
-    private let rotatedHashes: Set<Data>
-    init?(_ path:String, _ index:Int, _ range:NSRange, pageRotation:Int = 0) {
+    private let rotatedHashes: [Set<Data>]
+    init?(_ path:String, _ index:Int, _ range:NSRange, pageRotations:[Int] = []) {
         var numbers=[Double](), coords=[Double](), ops=""
         let p=CGMutablePath()
         for word in path.split(whereSeparator:{$0.isWhitespace}) {
@@ -223,10 +249,10 @@ struct Stroke {
         }
         self.path=path; self.index=index; self.range=range; shape=p
         hashes = fingerprints(rotation: 0)
-        rotatedHashes = [90,180,270].contains(pageRotation) ? fingerprints(rotation: pageRotation) : []
+        rotatedHashes = pageRotations.filter { [90,180,270].contains($0) }.map { fingerprints(rotation:$0) }
     }
     func matches(_ profile: Set<Data>) -> Bool {
-        hashes.intersection(profile).count >= 3 || rotatedHashes.intersection(profile).count >= 3
+        hashes.intersection(profile).count >= 3 || rotatedHashes.contains { $0.intersection(profile).count >= 3 }
     }
     func blue(_ ink:Ink)->Data {
         let b=shape.boundingBox
@@ -250,6 +276,8 @@ struct SavedPage: Hashable, Identifiable {
     let file: URL
     let number, total, signatures: Int
     let ink: Ink
+    var initials: Int = 0
+    var addedInitials = false
     var id: Self { self }
 
     func thumbnail(size: CGFloat) -> NSImage? {
@@ -258,48 +286,157 @@ struct SavedPage: Hashable, Identifiable {
     }
 }
 
+private enum InitialStamp {
+    // A PDF stencil paints just the transparent preview's ink. No background
+    // rectangle, signature matching, account identifiers or external resources.
+    static func stencil(_ mark: StoredProfile.Initials, ink: Ink) throws -> Data {
+        guard let image=NSBitmapImageRep(data:mark.preview)?.cgImage,
+              image.width <= 1024, image.height <= 1024,
+              let ctx=CGContext(data:nil,width:image.width,height:image.height,bitsPerComponent:8,
+                                bytesPerRow:image.width,space:CGColorSpaceCreateDeviceGray(),
+                                bitmapInfo:CGImageAlphaInfo.none.rawValue),
+              let bytes=ctx.data?.assumingMemoryBound(to:UInt8.self) else { throw Problem(L("Vorschaubild fehlt.")) }
+        let box=CGRect(x:0,y:0,width:image.width,height:image.height)
+        ctx.setFillColor(gray:1,alpha:1)
+        ctx.fill(box)
+        ctx.draw(image,in:box)
+        let rgb=ink.rgb.map{String($0)}.joined(separator:" ")
+        // ASCIIHex keeps arbitrary bitmap bytes from being interpreted as PDF operators.
+        var payload=Data(("/KBInitials BMC\n\(rgb) rg\nBI /W \(image.width) /H \(image.height) /IM true /BPC 1 /D [1 0] /F /AHx ID\n").utf8)
+        let digits=Array("0123456789ABCDEF".utf8)
+        for row in 0..<image.height {
+            for x in stride(from:0,to:image.width,by:8) {
+                var value=0
+                for b in 0..<8 where x+b < image.width && bytes[row*image.width+x+b] < 206 {
+                    value |= 128 >> b
+                }
+                payload.append(digits[value >> 4])
+                payload.append(digits[value & 15])
+            }
+        }
+        payload.append(Data(">\nEI\nEMC\nQ\n".utf8))
+        return payload
+    }
+
+    // Only standalone labels and short field captions, not occurrences in prose.
+    static func hasCaption(_ text: String?) -> Bool {
+        guard let text else {return false}
+        let label = #"(?im)^[\t _.,:/–—-]*(?:(?:ort|place)[, /]+)?(?:(?:datum|date)[, /]+)?(?:(?:applicant|customer|client|authorized|employee|witness|buyer|seller)[ \t]+)?(?:unterschrift(?:en)?|signature(?:s)?|sign here)(?:[ \t]+(?:(?:des|der|von|of)[ \t]+[^\r\n.:]{1,45}|auftraggeber(?:in)?|auftragnehmer(?:in)?|kunde|kundin|mitarbeiter(?:in)?|käufer(?:in)?|verkäufer(?:in)?))?[\t _.,:/–—-]*$"#
+        return text.range(of:label,options:.regularExpression) != nil
+    }
+
+    static func placement(_ page: PDFPage) throws -> String {
+        let box=page.bounds(for:.cropBox).intersection(page.bounds(for:.mediaBox))
+        guard !box.isEmpty, !box.isInfinite, page.rotation % 90 == 0 else { throw Problem(L("PDF-Prüfung fehlgeschlagen.")) }
+        // Work in the visible crop box. Transform a unit image in the viewer's
+        // bottom-right corner back into the unrotated PDF coordinate system.
+        let size=min(1,min(box.width,box.height)/120)
+        let w=42*size,h=w*88/136,m=18*size
+        let matrix:[CGFloat]
+        switch (page.rotation % 360 + 360) % 360 {
+        case 90: matrix=[0,w,-h,0,box.maxX-m,box.maxY-m-w]
+        case 180: matrix=[-w,0,0,-h,box.minX+m+w,box.maxY-m]
+        case 270: matrix=[0,-w,h,0,box.minX+m,box.minY+m+w]
+        default: matrix=[w,0,0,h,box.maxX-m-w,box.minY+m]
+        }
+        return matrix.map{String(format:"%.5f",Double($0))}.joined(separator:" ")
+    }
+}
+
 final class Document {
     let pdf:InkPDF, input:Data
     var strokes=[Stroke]()
-    init(_ url:URL) throws {
+    convenience init(_ url:URL) throws {
         guard url.isFileURL, url.pathExtension.lowercased()=="pdf" else {throw Problem(L("Bitte eine PDF-Datei wählen."))}
-        input=try Data(contentsOf:url)
+        try self.init(data: Data(contentsOf:url))
+    }
+    init(data: Data) throws {
+        input=data
         pdf=InkPDF(data:input)
         if !pdf.problem.isEmpty {throw Problem(L(pdf.problem))}
-        let regex=try NSRegularExpression(pattern:#"(?<!\S)q\s+/Cs[0-9]+\s+cs\s+0\s+sc\s+([0-9.+\-\smlch]++)f\s+Q(?!\S)"#)
+        // Preview sometimes shares the color space between several drawings.
+        // Replace only the filled path, preserving the surrounding graphics state.
+        let color = #"(?<!\S)/Cs[0-9]+\s+cs\s+0(?:\.0+)?\s+sc\s+"#
+        let fill = #"(([0-9.+\-\smlch]++)f)(?!\S)"#
+        let first=try NSRegularExpression(pattern:color+fill)
+        let next=try NSRegularExpression(pattern:#"\s+(?:0(?:\.0+)?\s+sc\s+)?"#+fill)
         for (i,stream) in pdf.streams.enumerated() {
             let text=String(decoding:stream.map{ $0<128 ? $0 : 127 },as:UTF8.self)
-            for m in regex.matches(in:text,range:NSRange(location:0,length:stream.count)) {
-                guard m.range.length<500000, let r=Range(m.range(at:1),in:text),
-                      let stroke=Stroke(String(text[r]),i,m.range,pageRotation:pdf.streamRotations[i].intValue) else {continue}
-                strokes.append(stroke)
+            let rotations = pdf.streamRotations[i].map(\.intValue)
+            for start in first.matches(in:text,range:NSRange(location:0,length:stream.count)) {
+                // Subsequent fills inherit the same black ink only while no
+                // intervening operator changes graphics state.
+                var current:NSTextCheckingResult? = start
+                while let m = current {
+                    if m.range.length<500000, let r=Range(m.range(at:2),in:text),
+                       let stroke=Stroke(String(text[r]),i,m.range(at:1),pageRotations:rotations) {
+                        strokes.append(stroke)
+                    }
+                    let end=NSMaxRange(m.range)
+                    current=next.firstMatch(in:text,options:.anchored,range:NSRange(location:end,length:stream.count-end))
+                }
             }
         }
-        if strokes.isEmpty {throw Problem(L("Keine passende Unterschrift gefunden. Füge in Apple Vorschau eine schwarze Unterschrift über „Unterschreiben“ ein und sichere das PDF mit ⌘S."))}
     }
-    func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal,
+    // Keep the original bridged NSData untouched across independent edits.
+    func editableStream(_ index: Int) -> Data {
+        Data([UInt8](pdf.streams[index]))
+    }
+
+    func convert(_ url:URL, profile:Set<Data>, initials:StoredProfile.Initials? = nil, addInitials:Bool = false, ink:Ink = .royal,
                  chooseFolder: ((URL) throws -> URL)? = nil) throws -> [SavedPage] {
-        let hits=strokes.filter { $0.matches(profile) }
-        if hits.isEmpty {throw Problem(L("Verwende genau die schwarze Unterschrift aus Apple Vorschau, die du auf der Signaturkarte benutzt hast."))}
+        let stamp = addInitials ? initials : nil
+        var signaturesByStream = [Int:Int]()
+        var initialsByStream = [Int:Int]()
+        let hits = strokes.filter { stroke in
+            if stroke.matches(profile) {
+                signaturesByStream[stroke.index,default:0] += 1
+            } else if let initials, stroke.matches(initials.hashes) {
+                initialsByStream[stroke.index,default:0] += 1
+            } else { return false }
+            return true
+        }
+        guard let before=PDFDocument(data:input), before.pageCount>0, before.pageCount==pdf.pageStreams.count else {
+            throw Problem(L("PDF-Prüfung fehlgeschlagen."))
+        }
+        var placements=[NSNumber:String]()
+        var pages=[(Int,Int,Int)]()
+        let stampTag=Data("/KBInitials BMC".utf8)
+        let inkTag=Data("/KBInk BMC".utf8)
+        for (index,streams) in pdf.pageStreams.enumerated() {
+            let n=streams.reduce(0){$0+(signaturesByStream[$1.intValue] ?? 0)}
+            let m=streams.reduce(0){$0+(initialsByStream[$1.intValue] ?? 0)}
+            // Recolor every matching mark, including ones on signature pages.
+            // Only newly placed initials are gated by the switch.
+            if n+m>0 { pages.append((index+1,n,m)); continue }
+            guard stamp != nil, !pdf.signatureFields[index].boolValue,
+                  !streams.contains(where:{
+                      let data=pdf.streams[$0.intValue]
+                      return data.range(of:stampTag) != nil || data.range(of:inkTag) != nil
+                  }),
+                  let page=before.page(at:index), !InitialStamp.hasCaption(page.string) else { continue }
+            placements[NSNumber(value:index)]=try InitialStamp.placement(page)
+            pages.append((index+1,0,1))
+        }
+        if pages.isEmpty, stamp != nil {throw Problem(L("Keine Seite für ein Kürzel frei und keine passende Unterschrift gefunden."))}
+        if pages.isEmpty, initials != nil {throw Problem(L("Keine passende Unterschrift und kein passendes Kürzel gefunden."))}
+        if pages.isEmpty, strokes.isEmpty {throw Problem(L("Keine passende Unterschrift gefunden. Füge in Apple Vorschau eine schwarze Unterschrift über „Unterschreiben“ ein und sichere das PDF mit ⌘S."))}
+        if pages.isEmpty {throw Problem(L("Verwende genau die schwarze Unterschrift aus Apple Vorschau, die du auf der Signaturkarte benutzt hast."))}
         var changes=[NSNumber:Data]()
         for hit in hits.reversed() {
             let key=NSNumber(value:hit.index)
-            var stream=changes[key] ?? pdf.streams[hit.index]
-            stream.replaceSubrange(hit.range.location..<NSMaxRange(hit.range),with:hit.blue(ink))
+            var stream=changes[key] ?? editableStream(hit.index)
+            let painted = Data("/KBInk BMC ".utf8) + hit.blue(ink) + Data(" EMC".utf8)
+            stream.replaceSubrange(hit.range.location..<NSMaxRange(hit.range),with:painted)
             changes[key]=stream
         }
-        guard let data=pdf.render(changes),let before=PDFDocument(data:input),let after=PDFDocument(data:data),
+        let stencil = try !placements.isEmpty ? stamp.map { try InitialStamp.stencil($0,ink:ink) } : nil
+        guard let data=pdf.render(changes,placements:placements,stamp:stencil ?? Data()),let after=PDFDocument(data:data),
               before.pageCount==after.pageCount, before.pageCount>0 else {throw Problem(L("PDF-Prüfung fehlgeschlagen."))}
         for i in 0..<before.pageCount {
             guard let a=before.page(at:i),let b=after.page(at:i),a.string==b.string,
                   a.bounds(for:.mediaBox).equalToApprox(b.bounds(for:.mediaBox)),a.rotation==b.rotation else {throw Problem(L("Text oder Seitenformat weicht ab."))}
         }
-        let counts = Dictionary(grouping: hits, by: \.index).mapValues(\.count)
-        let pages = pdf.pageStreams.enumerated().compactMap { index, streams -> (Int, Int)? in
-            let count = streams.reduce(0) { $0 + counts[$1.intValue, default: 0] }
-            return count > 0 ? (index + 1, count) : nil
-        }
-        guard !pages.isEmpty else { throw Problem(L("Die geänderten Seiten konnten nicht zugeordnet werden.")) }
         let stem = url.deletingPathExtension().lastPathComponent + ink.fileSuffix
         let parent = url.deletingLastPathComponent()
         let file: URL
@@ -309,7 +446,7 @@ final class Document {
             guard let chooseFolder else { throw error }
             file = try Self.save(data, stem: stem, in: chooseFolder(parent))
         }
-        return pages.map { SavedPage(file:file, number:$0.0, total:after.pageCount, signatures:$0.1, ink:ink) }
+        return pages.map { SavedPage(file:file, number:$0.0, total:after.pageCount, signatures:$0.1, ink:ink, initials:$0.2, addedInitials:placements[NSNumber(value:$0.0-1)] != nil) }
     }
 
     // Create the file exclusively with private permissions before writing any PDF data.

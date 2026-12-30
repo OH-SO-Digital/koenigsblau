@@ -3,6 +3,10 @@ import SwiftUI
 
 final class SetupState: ObservableObject {
     @Published var waiting = false
+    @Published var includeInitials = false
+    @Published var editing = false
+    @Published var hadInitials = false
+    var removingInitials: Bool { editing && hadInitials && !includeInitials }
     @Published var message = ""
     @Published var playing = false
     @Published var showIntro = false
@@ -56,21 +60,54 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Deine Signaturkarte").font(.system(size: 28, weight: .bold))
                 .padding(.bottom, 30)
-            step(1, "Signaturkarte in Vorschau öffnen") {
-                Button("Signaturkarte öffnen", action: open)
-                    .buttonStyle(OpenCardStyle())
-                    .keyboardShortcut(.defaultAction)
+            step(1, state.editing ? "Kürzel verwalten" : "Signaturkarte in Vorschau öffnen") {
+                HStack(spacing: 18) {
+                    if state.removingInitials {
+                        Button("Kürzel löschen …", role: .destructive, action: open)
+                    } else {
+                        Button("Signaturkarte öffnen", action: open)
+                            .buttonStyle(OpenCardStyle())
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(state.editing && !state.includeInitials)
+                            .opacity(state.editing && !state.includeInitials ? 0.45 : 1)
+                    }
+                    Toggle(isOn: $state.includeInitials) {
+                        Text("Kürzel").foregroundStyle(state.includeInitials ? Color.primary : Color.secondary)
+                    }
+                    .toggleStyle(.switch).controlSize(.small)
+                    .disabled(state.waiting)
+                }
             }
             Divider().padding(.vertical, 24)
-            step(2, "Unterschrift auswählen, einsetzen und bestätigen") {
-                HStack(alignment: .top, spacing: 8) {
-                    if let icon = state.preview {
-                        Image(nsImage: icon).resizable().frame(width: 32, height: 32)
-                            .accessibilityHidden(true)
+            let detailTitle: LocalizedStringKey = state.removingInitials ? "Kürzel entfernen"
+                : (state.editing ? "Kürzel ergänzen oder ersetzen" : "Unterschrift auswählen, einsetzen und bestätigen")
+            step(2, detailTitle) {
+                if state.editing && !state.includeInitials {
+                    if state.hadInitials {
+                        Text("Bestätige das Löschen, um nur das Kürzel zu entfernen. Deine Unterschrift bleibt erhalten.")
+                    } else {
+                        Text("Schalte „Kürzel“ ein und öffne die Karte. Deine Unterschrift bleibt erhalten.")
                     }
-                    Text("Klicke in der Apple-Vorschau-App auf „Unterschreiben“ und wähle deine schwarze Unterschrift aus.")
+                } else {
+                    HStack(alignment: .top, spacing: 8) {
+                        if let icon = state.preview {
+                            Image(nsImage: icon).resizable().frame(width: 32, height: 32)
+                                .accessibilityHidden(true)
+                        }
+                        if state.includeInitials {
+                            Text("Nutze für dein Kürzel in der Apple-Vorschau-App unter „Unterschreiben“ eine eigene schwarze Unterschrift.")
+                        } else {
+                            Text("Klicke in der Apple-Vorschau-App auf „Unterschreiben“ und wähle deine schwarze Unterschrift aus.")
+                        }
+                    }
+                    if state.editing {
+                        Text("Ziehe nur dein Kürzel nach rechts. Sichere mit **⌘S** und bestätige in Königsblau.")
+                    } else if state.includeInitials {
+                        Text("Unterschrift links, Kürzel rechts. Sichere mit **⌘S** und bestätige beide in Königsblau.")
+                    } else {
+                        Text("Ziehe sie ins linke Feld und sichere mit **⌘S**. Bestätige dann in Königsblau.")
+                    }
                 }
-                Text("Ziehe sie ins blaue Feld und sichere die Karte mit **⌘S**. Bestätige sie dann in der App „Königsblau“.")
                 if state.message.isEmpty {
                     if state.waiting {
                         Text("Warte auf die gespeicherte Signaturkarte …")
@@ -86,7 +123,7 @@ struct SetupView: View {
                     Label("Anleitungsfilm ansehen", systemImage: "play.circle")
                 }.buttonStyle(.link)
                 Spacer()
-                if state.waiting {
+                if state.waiting || state.editing {
                     Button("Abbrechen", action: cancel).keyboardShortcut(.cancelAction)
                 }
             }.frame(height: 30)
