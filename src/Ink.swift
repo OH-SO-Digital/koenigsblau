@@ -169,7 +169,7 @@ final class Document {
         }
         for n in 1...9999 {
             let stem=url.deletingPathExtension().lastPathComponent
-            let file=url.deletingLastPathComponent().appendingPathComponent(stem+"_sig-ms"+(n==1 ? "" : "_\(n)")+".pdf")
+            let file=url.deletingLastPathComponent().appendingPathComponent(stem+"_sig_blue"+(n==1 ? "" : "_\(n)")+".pdf")
             do {try data.write(to:file,options:.withoutOverwriting);return (file,hits.count)}
             catch CocoaError.fileWriteFileExists {continue}
         }

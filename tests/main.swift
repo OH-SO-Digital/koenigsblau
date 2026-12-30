@@ -32,7 +32,7 @@ catch { precondition(error.localizedDescription.contains("Apple Vorschau")) }
 var outputs = Set<Data>()
 for (i,ink) in Ink.allCases.enumerated() {
     let (file,count) = try doc.convert(url,profile:doc.strokes[0].hashes,ink:ink)
-    precondition(file.lastPathComponent == "Test_sig-ms" + (i == 0 ? "" : "_\(i+1)") + ".pdf" && count == 1)
+    precondition(file.lastPathComponent == "Test_sig_blue" + (i == 0 ? "" : "_\(i+1)") + ".pdf" && count == 1)
     let out = try Data(contentsOf:file)
     let parsed = InkPDF(data:out)
     precondition(parsed.problem.isEmpty && parsed.streams != doc.pdf.streams)

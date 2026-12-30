@@ -310,7 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         instructions.isHidden = !first
         headerTitle.stringValue = first ? "Deine Signaturkarte" : "Deine Unterschrift. In"
         picker.isHidden = first
-        intro.stringValue=first ? (waiting ? "Setze in Apple Vorschau deine schwarze Unterschrift in den Rahmen der Karte. Sichere mit ⌘S und bestätige hier die erkannte Form." : "Erstelle zuerst eine PDF-Signaturkarte. Damit lernt die App, welche Unterschrift aus Apple Vorschau sie später einfärben soll.") : "Unterschreibe dein PDF in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere mit ⌘S und ziehe das PDF hierher. Die farbige Kopie erhält den Zusatz _sig-ms."
+        intro.stringValue=first ? (waiting ? "Setze in Apple Vorschau deine schwarze Unterschrift in den Rahmen der Karte. Sichere mit ⌘S und bestätige hier die erkannte Form." : "Erstelle zuerst eine PDF-Signaturkarte. Damit lernt die App, welche Unterschrift aus Apple Vorschau sie später einfärben soll.") : "Unterschreibe dein PDF in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere mit ⌘S und ziehe das PDF hierher. Die farbige Kopie endet auf _sig_blue.pdf."
         dropTitle.stringValue="PDFs mit deiner Vorschau-Unterschrift hierher ziehen"
         dropHint.stringValue=thumbnail == nil ? "Ergänze das Vorschaubild einmalig mit der Signaturkarte." : "Deine Unterschrift in Königsblau · Ausgabefarbe oben wählen"
         status.stringValue=waiting ? "Warte auf die gespeicherte Signaturkarte …" : (first ? "Noch keine Signaturkarte eingerichtet" : "Bereit")

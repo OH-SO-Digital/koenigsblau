@@ -173,7 +173,7 @@ enum Film {
                 label("Brief.pdf",92,55,16)
                 ink(321,40,0.83)
                 box(92,108,375,1,pale)
-                label("Brief_sig-ms.pdf",92,148,16,blue,.semibold)
+                label("Brief_sig_blue.pdf",92,148,16,blue,.semibold)
                 ink(321,133,0.83,ease(0.64,0.84),blue)
             }
         }
