@@ -22,11 +22,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     lazy var onboarding = NSHostingView(rootView: SetupView(state:setupState,
         open:{[weak self] in self?.openCard()},cancel:{[weak self] in self?.stopCard()}))
     var movieSheet:NSWindow?
+    @objc func showIntro() {
+        guard !learning, cardURL == nil, window.attachedSheet == nil else { return }
+        window.makeKeyAndOrderFront(nil)
+        if profile == nil { setupState.showIntro = true; return }
+        showMovieSheet(IntroFilm { [weak self] in self?.closeGuide() })
+    }
     @objc func showGuide() {
         guard !learning else {return}
-        if profile == nil {setupState.playing=true;return}
+        if profile == nil {
+            setupState.showIntro = false
+            setupState.playing = true
+            return
+        }
         guard window.attachedSheet==nil else {return}
-        let view=MovieView { [weak self] in self?.closeGuide() }
+        showMovieSheet(MovieView { [weak self] in self?.closeGuide() })
+    }
+    private func showMovieSheet<Content: View>(_ view: Content) {
         let sheet=NSWindow(contentViewController:NSHostingController(rootView:view))
         movieSheet=sheet
         window.beginSheet(sheet)
@@ -74,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: L("Über Königsblau"), action: #selector(about), keyEquivalent: "")
         appMenu.addItem(withTitle: L("Impressum und Datenschutz …"), action: #selector(showLegal), keyEquivalent: "")
+        appMenu.addItem(withTitle: L("Kurzfilm ansehen"), action: #selector(showIntro), keyEquivalent: "")
         appMenu.addItem(withTitle:L("Anleitungsfilm ansehen"),action:#selector(showGuide),keyEquivalent:"?")
         appMenu.addItem(.separator())
         appMenuItem.submenu = appMenu
@@ -210,6 +223,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stack.addArrangedSubview(foot)
         foot.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         do {profile=try Profile.read()} catch {notifySetup(error.localizedDescription)}
+        setupState.showIntro = IntroFilm.takeFirstLaunch(
+            defaults: .standard, hasProfile: profile != nil,
+            reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        ) && setupState.message.isEmpty
         refresh()
         window.center()
     }
@@ -361,6 +378,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ sender: NSApplication, openFiles filenames: [String]) {
         setup()
+        setupState.showIntro = false
         enqueue(filenames.map { URL(fileURLWithPath: $0) })
         sender.reply(toOpenOrPrint: .success)
     }

@@ -13,9 +13,27 @@ if CommandLine.arguments.contains("--locale-test") {
     let legal = Bundle.main.url(forResource: "Impressum", withExtension: "txt")!
     let legalText = try String(contentsOf: legal, encoding: .utf8)
     precondition(legalText.contains(english ? "Managing directors" : "Geschäftsführung"))
+    // AC-15. Always use an isolated domain, including the profile and Reduce Motion cases.
+    for (profile, reduced) in [(false, false), (true, false), (false, true)] {
+        let suite = "org.example.Intro." + UUID().uuidString
+        let settings = UserDefaults(suiteName: suite)!
+        defer { settings.removePersistentDomain(forName: suite) }
+        precondition(IntroFilm.takeFirstLaunch(defaults: settings, hasProfile: profile, reduceMotion: reduced) == (!profile && !reduced))
+        precondition(!IntroFilm.takeFirstLaunch(defaults: settings, hasProfile: false, reduceMotion: false))
+    }
+    precondition(L("Kurzfilm ansehen") == (english ? "Watch the intro" : "Kurzfilm ansehen"))
+    precondition(L("Überspringen") == (english ? "Skip" : "Überspringen"))
     let player = AVPlayer()
     let mark = CMTime(seconds: 25, preferredTimescale: 600)
     for dark in [false,true] {
+        let intro = IntroFilm.url(dark: dark)!
+        precondition(intro.path.contains("/\(language).lproj/"))
+        precondition(intro.lastPathComponent == (dark ? "Intro-Dark.mp4" : "Intro.mp4"))
+        let clip = AVURLAsset(url: intro)
+        let (playableIntro, durationIntro, tracksIntro) = try await clip.load(.isPlayable, .duration, .tracks)
+        precondition(playableIntro && (10...15).contains(durationIntro.seconds))
+        precondition(tracksIntro.count == 1 && tracksIntro.first?.mediaType == .video)
+        print("OK – AC-15 \(language) \(intro.lastPathComponent) \(durationIntro.seconds)s, first launch and replay labels")
         let file = try Card.create(darkMode: dark)
         defer { Card.discard(file) }
         precondition(file.lastPathComponent == (english ? "Signature Card.pdf" : "Signaturkarte.pdf"))

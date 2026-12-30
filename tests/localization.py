@@ -14,6 +14,8 @@ for lang in ("de", "en"):
     tables[lang] = table
     assert "OH-SO Digital GmbH" in (root / "Impressum.txt").read_text()
     for theme in ("", "-Dark"):
+        intro = root / ("Intro" + theme + ".mp4")
+        assert intro.is_file() and intro.stat().st_size > 100000, f"AC-15: missing {intro.name} in {lang}"
         assert (root / ("Anleitung" + theme + ".mp4")).stat().st_size > 100000
 assert tables["de"].keys() == tables["en"].keys()
 for lang, label in [("de", "Königsblau auf GitHub"), ("en", "Königsblau on GitHub")]:

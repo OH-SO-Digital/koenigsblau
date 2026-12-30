@@ -27,3 +27,5 @@ audience: tech
 - AC-13: Die App folgt auch während der Laufzeit dem hellen oder dunklen Erscheinungsbild. Die Karte übernimmt das Design beim Erstellen. Auf dem weißen Signaturfeld und den PDF-Seiten bleibt die Tinte unverändert. Der Film behält beim Wechsel seine Position.
 
 - AC-14: „Über Königsblau“ zeigt unter den Lizenzhinweisen einen Link „Königsblau auf GitHub“ bzw. „Königsblau on GitHub“. Erst ein Klick öffnet https://github.com/OH-SO-Digital/koenigsblau im Standardbrowser.
+
+- AC-15: Ein kurzer, überspringbarer Film zeigt beim ersten Start das PDF aus Vorschau, die drei Tinten, den Drop und die Kopie. Der Film endet nach höchstens 15 Sekunden und führt zur Einrichtung. Er nutzt die App-Sprache und das Erscheinungsbild, bleibt im Menü abrufbar und startet bei vorhandenem Profil oder reduzierter Bewegung nur auf Wunsch.

@@ -48,3 +48,8 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Annahme | Ziel ist die Startseite des privaten OH-SO-Repositorys. | Die GitHub-Projektangaben und der vorbereitete Update-Kanal stimmen überein. Die Klickprüfung fängt nur den Browseraufruf im Test ab. |
 | 2026-12-30 | Codex, Entwicklung | Fund | Im privaten Testpaket fehlt ein Notarisierungsticket. | Kein öffentlicher Release. Im Projekt ist keine eigene Cloudflare-Zone für Downloads und Updates konfiguriert. |
 | 2026-12-30 | Codex, Entwicklung | Antwort | AC-14 im deutschen und englischen Infodialog sowie AC-10 im Hauptfenster mit synthetischem Profil simuliert. | Zieladresse korrekt, kein automatischer Aufruf. |
+| 2026-12-30 | PO | Entscheidung | Kurzer Einstiegsfilm auf Deutsch und Englisch. | AC-15 mit fiktivem PDF und schwarzer Beispielunterschrift. |
+| 2026-12-30 | Codex, Entwicklung | Annahme | Die erste Einrichtung spielt den Film einmal ab. Bei bestehendem Profil und reduzierter Bewegung startet er nur auf Wunsch. | Die Menüaktion erlaubt jederzeit die Wiederholung. Die Tests verwenden getrennte Einstellungen und lokale Videos. |
+| 2026-12-30 | Codex, Entwicklung | Fund | Der Sprachtest erkannte beide Filme. Beim echten Wechsel im Testfenster blieb die bisherige Datei aktiv. | Der Kurzfilm folgt jetzt direkt dem Erscheinungsbild der laufenden macOS-App. |
+| 2026-12-30 | Codex, Entwicklung | Antwort | AC-15 bei beiden Sprachen mit echter Wiedergabe und separaten Testeinstellungen geprüft. | Vier lokale Filme mit Testgrafik, je 12,5 Sekunden. Die ausführliche Anleitung bleibt separat. |
+| 2026-12-30 | Codex, Entwicklung | Fund | In den drei farbigen Testkopien blieben die Angaben zu Autor, Titel und Betreff erhalten. | Beide Anleitungen weisen auf die Prüfung vor dem Teilen hin. |

@@ -8,13 +8,15 @@ For Apple Silicon Macs running macOS 13 or later. The app follows your macOS lan
 
 ## First use
 
+A 12.5-second intro shows how to choose an ink and drop a PDF. Select **Skip** or press Escape to go straight to setup. With an existing profile or Reduce Motion enabled, the intro only plays on request. Choose **Königsblau → Watch the intro** to replay it. **Watch the tutorial** opens the step-by-step guide.
+
 1. Click **Open signature card**. The app opens a temporary PDF in Apple Preview.
 2. Click **Sign**. If the button is hidden, click **Show Markup Toolbar**. Choose a saved black signature. To create one, sign a white sheet of paper in black, select **Camera**, align your signature with the blue line and click **Done**.
 3. Drag one signature into the blue box, save with **⌘S** and confirm the preview in Königsblau. The local keychain stores checksums and a small image. The trash button removes this profile after confirmation. Your saved signature in Preview and existing PDFs remain intact.
 
 ## Recolor a PDF
 
-Use the same saved signature in Preview, press **⌘S**, choose an ink color in Königsblau and drop your PDFs on the window or app icon. Select a thumbnail to inspect a changed page. Review your copy before sharing it.
+Use the same saved signature in Preview, press **⌘S**, choose an ink color in Königsblau and drop your PDFs on the window or app icon. Select a thumbnail to inspect a changed page. PDF copies can retain the original author, title and other metadata. Review the copy before sharing it.
 
 | Ink | File suffix |
 | --- | --- |

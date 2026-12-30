@@ -3,11 +3,12 @@ import AVKit
 
 private struct ScreenRecording: NSViewRepresentable {
     let player: AVPlayer
+    var controls = true
 
     func makeNSView(context: Context) -> AVPlayerView {
         let view = AVPlayerView()
-        view.controlsStyle = .inline
-        view.showsFullScreenToggleButton = true
+        view.controlsStyle = controls ? .inline : .none
+        view.showsFullScreenToggleButton = controls
         view.player = player
         return view
     }
@@ -17,6 +18,52 @@ private struct ScreenRecording: NSViewRepresentable {
     static func dismantleNSView(_ view: AVPlayerView, coordinator: ()) {
         view.player?.pause()
         view.player = nil
+    }
+}
+
+struct IntroFilm: View {
+    let close: () -> Void
+    @State private var player = AVPlayer()
+
+    static func takeFirstLaunch(defaults: UserDefaults, hasProfile: Bool, reduceMotion: Bool) -> Bool {
+        let key = "introSeen"
+        guard !defaults.bool(forKey: key) else { return false }
+        defaults.set(true, forKey: key)
+        return !hasProfile && !reduceMotion
+    }
+
+    static func url(dark: Bool) -> URL? {
+        Bundle.main.url(forResource: dark ? "Intro-Dark" : "Intro", withExtension: "mp4")
+    }
+
+    private func play(dark: Bool) {
+        guard let url = Self.url(dark: dark) else { close(); return }
+        guard (player.currentItem?.asset as? AVURLAsset)?.url != url else { return }
+        MovieView.switchMovie(player, to: url)
+        player.play()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScreenRecording(player: player, controls: false)
+                .frame(width: 620, height: 388)
+                .accessibilityLabel(L("Deine Unterschrift. In deinem Blau."))
+            Button(L("Überspringen"), action: close)
+                .keyboardShortcut(.cancelAction)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(width: 620, height: 486)
+        .onReceive(NSApplication.shared.publisher(for: \.effectiveAppearance)) { appearance in
+            play(dark: appearance.usesDarkColors)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
+            if let item = note.object as? AVPlayerItem, item === player.currentItem { close() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemFailedToPlayToEndTime)) { note in
+            if let item = note.object as? AVPlayerItem, item === player.currentItem { close() }
+        }
+        .onDisappear { player.pause() }
     }
 }
 

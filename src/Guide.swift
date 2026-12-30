@@ -5,6 +5,7 @@ final class SetupState: ObservableObject {
     @Published var waiting = false
     @Published var message = ""
     @Published var playing = false
+    @Published var showIntro = false
     let preview = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Preview").map {
         NSWorkspace.shared.icon(forFile: $0.path)
     }
@@ -44,6 +45,14 @@ struct SetupView: View {
     }
 
     var body: some View {
+        if state.showIntro {
+            IntroFilm { state.showIntro = false }
+        } else {
+            setup
+        }
+    }
+
+    private var setup: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Deine Signaturkarte").font(.system(size: 28, weight: .bold))
                 .padding(.bottom, 30)
