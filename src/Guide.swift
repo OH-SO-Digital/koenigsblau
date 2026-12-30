@@ -14,7 +14,7 @@ final class Guide: NSView {
     private let play = NSButton()
     private let back = NSButton()
     private let next = NSButton()
-    private let existing = NSButton(checkboxWithTitle:"Ich habe bereits eine Unterschrift in Vorschau",target:nil,action:nil)
+    private let existing = NSButton(checkboxWithTitle:"Ich habe bereits eine Unterschrift in der Apple-Vorschau-App",target:nil,action:nil)
     private var timer:Timer?
     private var started:TimeInterval = 0
     private var elapsed:TimeInterval = 0
@@ -29,8 +29,16 @@ final class Guide: NSView {
         heading.frame=NSRect(x:30,y:552,width:550,height:35)
         addSubview(heading)
         existing.target=self;existing.action=#selector(changeRoute)
-        existing.frame=NSRect(x:30,y:512,width:540,height:26)
+        existing.sizeToFit()
+        existing.frame=NSRect(x:30,y:512,width:ceil(existing.frame.width),height:26)
         addSubview(existing)
+        if let preview=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Preview") {
+            let icon=NSImageView(image:NSWorkspace.shared.icon(forFile:preview.path))
+            icon.frame=NSRect(x:existing.frame.maxX+6,y:existing.frame.midY-17,width:34,height:34)
+            icon.imageScaling = .scaleProportionallyUpOrDown
+            icon.setAccessibilityElement(false)
+            addSubview(icon)
+        }
         screen.wantsLayer=true;screen.layer?.cornerRadius=14;screen.layer?.masksToBounds=true
         screen.setAccessibilityElement(true);screen.setAccessibilityRole(.staticText)
         addSubview(screen)
