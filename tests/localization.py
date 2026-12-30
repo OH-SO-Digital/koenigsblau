@@ -16,6 +16,8 @@ for lang in ("de", "en"):
     for theme in ("", "-Dark"):
         assert (root / ("Anleitung" + theme + ".mp4")).stat().st_size > 100000
 assert tables["de"].keys() == tables["en"].keys()
+for lang, label in [("de", "Königsblau auf GitHub"), ("en", "Königsblau on GitHub")]:
+    assert tables[lang].get("Königsblau auf GitHub") == label, f"AC-14: missing {lang} GitHub link"
 for key, de in tables["de"].items():
     en = tables["en"][key]
     assert de and en and Counter(re.findall(r"%(?:ld|@|d)", de)) == Counter(re.findall(r"%(?:ld|@|d)", en)), key

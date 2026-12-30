@@ -480,6 +480,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func append(_ text: String) {
         log.string += (log.string.isEmpty ? "" : "\n\n") + text
     }
+    private static let repositoryURL = URL(string: "https://github.com/OH-SO-Digital/koenigsblau")!
+
+    @objc private func openRepository() {
+        NSWorkspace.shared.open(Self.repositoryURL)
+    }
+
     @objc func about() {
         let alert = NSAlert()
         alert.messageText = "Königsblau"
@@ -499,6 +505,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         \(L("Enthält qpdf, libjpeg-turbo und Sparkle."))
         This software is based in part on the work of the Independent JPEG Group.
         """
+        let link = NSButton(title: L("Königsblau auf GitHub"), target: self, action: #selector(openRepository))
+        link.isBordered = false
+        link.contentTintColor = .linkColor
+        link.image = NSImage(systemSymbolName: "arrow.up.right", accessibilityDescription: nil)
+        link.imagePosition = .imageTrailing
+        link.toolTip = Self.repositoryURL.absoluteString
+        link.sizeToFit()
+        alert.accessoryView = link
         alert.addButton(withTitle: L("Schließen"))
         alert.addButton(withTitle: L("Impressum und Datenschutz"))
         alert.addButton(withTitle: L("Lizenzen anzeigen"))

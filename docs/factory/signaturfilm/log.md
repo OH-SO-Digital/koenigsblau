@@ -44,3 +44,7 @@ audience: tech
 | 2026-12-30 | PO | Entscheidung | GitHub-Beschreibung auf Englisch. | Beschreibung und Standard-README auf Englisch, deutsche Anleitung verlinkt. |
 | 2026-12-30 | Codex, Entwicklung | Antwort | AC-12 und AC-13 auf macOS mit de-AT, en-GB und fr geprüft. | Übersetzungen, Rückfallsprache, Karten mit weißem Feld, vier 54-Sekunden-Filme sowie beibehaltene Pause und Filmposition bestanden. |
 | 2026-12-30 | Codex, Entwicklung | Fund | AC-9. Der modale Dialog verschob den Anfang erst nach der Zuweisung des Fokus. | Mit dem vollständigen AppKit-Dialog reproduziert. Startposition vor der Korrektur 307 Punkte, danach 0 Punkte. |
+| 2026-12-30 | PO | Entscheidung | Das Infofenster soll auf das Königsblau-Repository verweisen. | AC-14 |
+| 2026-12-30 | Codex, Entwicklung | Annahme | Ziel ist die Startseite des privaten OH-SO-Repositorys. | Die GitHub-Projektangaben und der vorbereitete Update-Kanal stimmen überein. Die Klickprüfung fängt nur den Browseraufruf im Test ab. |
+| 2026-12-30 | Codex, Entwicklung | Fund | Im privaten Testpaket fehlt ein Notarisierungsticket. | Kein öffentlicher Release. Im Projekt ist keine eigene Cloudflare-Zone für Downloads und Updates konfiguriert. |
+| 2026-12-30 | Codex, Entwicklung | Antwort | AC-14 im deutschen und englischen Infodialog sowie AC-10 im Hauptfenster mit synthetischem Profil simuliert. | Zieladresse korrekt, kein automatischer Aufruf. |

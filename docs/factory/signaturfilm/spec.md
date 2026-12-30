@@ -25,3 +25,5 @@ audience: tech
 
 - AC-12: Die App nutzt beim Start die macOS-App-Sprache Deutsch oder Englisch mit Englisch als Rückfall. Dialoge, Menüs, Hilfen, Film, Formular, Fehler und Seitenvorschau gehören dazu. Produktname und Dateiendungen bleiben gleich.
 - AC-13: Die App folgt auch während der Laufzeit dem hellen oder dunklen Erscheinungsbild. Die Karte übernimmt das Design beim Erstellen. Auf dem weißen Signaturfeld und den PDF-Seiten bleibt die Tinte unverändert. Der Film behält beim Wechsel seine Position.
+
+- AC-14: „Über Königsblau“ zeigt unter den Lizenzhinweisen einen Link „Königsblau auf GitHub“ bzw. „Königsblau on GitHub“. Erst ein Klick öffnet https://github.com/OH-SO-Digital/koenigsblau im Standardbrowser.
