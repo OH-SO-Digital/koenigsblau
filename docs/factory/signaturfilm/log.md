@@ -53,3 +53,5 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Fund | Der Sprachtest erkannte beide Filme. Beim echten Wechsel im Testfenster blieb die bisherige Datei aktiv. | Der Kurzfilm folgt jetzt direkt dem Erscheinungsbild der laufenden macOS-App. |
 | 2026-12-30 | Codex, Entwicklung | Antwort | AC-15 bei beiden Sprachen mit echter Wiedergabe und separaten Testeinstellungen geprüft. | Vier lokale Filme mit Testgrafik, je 12,5 Sekunden. Die ausführliche Anleitung bleibt separat. |
 | 2026-12-30 | Codex, Entwicklung | Fund | In den drei farbigen Testkopien blieben die Angaben zu Autor, Titel und Betreff erhalten. | Beide Anleitungen weisen auf die Prüfung vor dem Teilen hin. |
+| 2026-12-30 | PO | Entscheidung | Offene Punkte der Prüfung zu Build 44 schließen und notarisiertes DMG liefern. | Repository privat halten. |
+| 2026-12-30 | Codex, Entwicklung | Annahme | Der bestehende Standardbranch bleibt bestehen. | Factory und die beiden automatischen Prüfläufe werden daran ausgerichtet. |

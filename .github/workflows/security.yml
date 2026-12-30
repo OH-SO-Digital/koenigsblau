@@ -7,7 +7,7 @@ name: security
 on:
   pull_request:
   push:
-    branches: ["main"]
+    branches: [main, "feat/signaturfilm"]
   schedule:
     # Weekly, so new advisories reach unchanged code too.
     - cron: "23 5 * * 1"

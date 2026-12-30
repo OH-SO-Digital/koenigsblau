@@ -13,3 +13,8 @@
 - Grün auf Build 44 mit bash scripts/build.sh und bash scripts/test.sh. AVFoundation liest die vier lokalisierten Filme mit jeweils 12,5 Sekunden. Die Tests prüfen das einmalige Abspielen, das Überspringen bei bestehendem Profil und die Einstellung für reduzierte Bewegung.
 - Grün im separaten AppKit-Testfenster ohne Nutzerdaten. Die Wiedergabe lief bei Wechseln zwischen Hell und Dunkel weiter. Filmende, Escape, erneutes Abspielen, zweiter Start und manuelle Wiedergabe mit Beispielprofil bestanden.
 - Grün für die lokalen Signatur- und Inhaltsprüfungen des Test-DMG. Keine öffentliche Freigabe. Die Verteilungsprüfung von macOS meldet das fehlende Ticket für Build 44.
+
+## AC-16 · 30.12.2026
+
+- Rot mit den früheren Branch-Filtern. Der lokale Workflow-Test meldet den fehlenden Standardbranch.
+- Grün nach Aufnahme des verwendeten Branches in beide Push-Filter. Die Auslöser für Änderungen an main und Pull Requests bleiben aktiv.

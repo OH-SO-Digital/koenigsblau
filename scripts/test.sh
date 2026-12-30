@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work="${WORK:-$PWD/.build}"
+python3 tests/ci_config.py
 python3 tests/localization.py "$(cat "$work/last-app")"
 python3 tests/distribution.py "$(cat "$work/last-app")" "${PUBLIC_UPDATES:-0}"
 cd src

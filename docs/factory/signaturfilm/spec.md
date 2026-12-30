@@ -29,3 +29,8 @@ audience: tech
 - AC-14: „Über Königsblau“ zeigt unter den Lizenzhinweisen einen Link „Königsblau auf GitHub“ bzw. „Königsblau on GitHub“. Erst ein Klick öffnet https://github.com/OH-SO-Digital/koenigsblau im Standardbrowser.
 
 - AC-15: Ein kurzer, überspringbarer Film zeigt beim ersten Start das PDF aus Vorschau, die drei Tinten, den Drop und die Kopie. Der Film endet nach höchstens 15 Sekunden und führt zur Einrichtung. Er nutzt die App-Sprache und das Erscheinungsbild, bleibt im Menü abrufbar und startet bei vorhandenem Profil oder reduzierter Bewegung nur auf Wunsch.
+
+- AC-16: Automatische Builds und die Sicherheitsprüfung laufen für den privaten Standardbranch und bei Änderungsvorschlägen. Der geschützte Branch verlangt beide Prüfergebnisse sowie ein Review.
+- AC-17: Kopien und leere Signaturkarten enthalten keine Dokumentinformationen oder XMP-Metadaten. Das Original bleibt unverändert.
+- AC-18: Der private Build ist sandboxed und benötigt keine Netzwerkfreigabe. Falls ein Ablageort fehlt, fragt die App nach einem Zielordner, auch im Stapel. Profil und Signaturkarte bleiben lokal.
+- AC-19: Das klassische Symbol wird aus dem Projekt geliefert. App und DMG werden separat signiert, notarisiert und geprüft.

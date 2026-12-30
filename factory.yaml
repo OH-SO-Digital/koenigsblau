@@ -5,7 +5,7 @@ tier: kunde                  # intern | kunde | kunde-restriktiv (ADR-0006)
 track_default: full           # full | quick
 autonomy: A2                  # A1 | A2 | A3 | A4; A4 nur bei tier: intern mit ownership: privat (ADR-0011) oder oh-so (ADR-0012)
 a4_shadow: false              # true = Schattenbetrieb vor A4
-default_branch: main
+default_branch: feat/signaturfilm
 code_paths: [src, tests]      # beim Onboarding bestätigen
 package_manager: none         # npm | pnpm | uv
 test_command: bash scripts/build.sh && bash scripts/test.sh
