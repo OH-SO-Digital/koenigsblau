@@ -1,0 +1,20 @@
+# factory 0.3.0
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  ci:
+    name: ci
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: brew install cmake ninja pkgconf jpeg-turbo
+      - run: bash scripts/build.sh
+      - run: bash scripts/test.sh

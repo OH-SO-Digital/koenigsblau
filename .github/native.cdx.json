@@ -1,0 +1,9 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "components": [
+    {"type":"library","name":"qpdf","version":"12.4.4","purl":"pkg:github/qpdf/qpdf@v12.4.4"},
+    {"type":"library","name":"libjpeg-turbo","version":"3.2.2","purl":"pkg:github/libjpeg-turbo/libjpeg-turbo@3.2.2"}
+  ]
+}

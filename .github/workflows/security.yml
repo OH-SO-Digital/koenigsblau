@@ -1,0 +1,169 @@
+# factory 0.3.0
+# Security gates (SEC-1, SEC-4, SEC-5): secret scan on the pull request diff, dependency audit
+# that fails from CVSS 7, SAST, licenses and row level security. The job "security" is the
+# required check. Every gate can be turned off on its own with the variable FACTORY_GATES_SKIP.
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  schedule:
+    # Weekly, so new advisories reach unchanged code too.
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret-Scan
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Scans the commits between base and head of the pull request. Unverified results count
+      # too, so a committed test key fails the check (SEC-1).
+      - name: TruffleHog auf dem Diff
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          version: 3.100.1
+
+  dependencies:
+    name: Abhängigkeiten
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # osv-scanner exits non-zero for any finding; the next step decides by CVSS score and
+      # fails as well when the scan wrote no result.
+      - name: osv-scanner auf den Lockfiles
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --recursive
+            --config=./.github/osv-scanner.toml
+            --format=json
+            --output-file=osv-results.json
+            ./
+
+      - name: Ab CVSS 7 sperren
+        env:
+          FACTORY_GATES_SKIP: ${{ vars.FACTORY_GATES_SKIP }}
+        run: python3 .github/scripts/factory_gates.py osv osv-results.json
+
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # semgrep/semgrep 1.172.0, pinned to its manifest digest. Fails on findings of the rule
+      # sets for OWASP Top 10 and TypeScript with severity WARNING or ERROR.
+      - name: Semgrep mit OWASP Top 10 und TypeScript
+        env:
+          FACTORY_GATES_SKIP: ${{ vars.FACTORY_GATES_SKIP }}
+        run: |
+          if printf '%s' ",$FACTORY_GATES_SKIP," | tr -d ' ' | grep -q ',sast,'; then
+            echo "SAST ist über FACTORY_GATES_SKIP abgeschaltet."
+            exit 0
+          fi
+          docker run --rm -v "$PWD:/src" -w /src \
+            semgrep/semgrep@sha256:65dcd4408adda7c183a6b4550cb1e9b19f7f627a6fbb7e0559bd466bedc44d7b \
+            semgrep scan --config p/owasp-top-ten --config p/typescript \
+              --severity WARNING --severity ERROR --error --metrics=off --disable-version-check
+
+  licenses:
+    name: Lizenzen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Projekt erkennen
+        id: detect
+        run: |
+          if [ -f package.json ]; then echo "node=true" >> "$GITHUB_OUTPUT"; else echo "node=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -f pnpm-lock.yaml ]; then
+            echo "cache=pnpm" >> "$GITHUB_OUTPUT"
+            grep -q '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@' package.json || echo "pnpm_version=10" >> "$GITHUB_OUTPUT"
+          elif [ -f yarn.lock ]; then
+            echo "cache=yarn" >> "$GITHUB_OUTPUT"
+          elif [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+            echo "cache=npm" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: pnpm einrichten
+        if: steps.detect.outputs.cache == 'pnpm'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ steps.detect.outputs.pnpm_version }}
+
+      - name: Node einrichten
+        if: steps.detect.outputs.node == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          cache: ${{ steps.detect.outputs.cache }}
+
+      - name: Abhängigkeiten installieren
+        if: steps.detect.outputs.node == 'true'
+        run: |
+          true
+
+      - name: GPL und AGPL sperren
+        env:
+          FACTORY_GATES_SKIP: ${{ vars.FACTORY_GATES_SKIP }}
+        run: python3 .github/scripts/factory_gates.py licenses
+
+  rls:
+    name: RLS (Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Row Level Security prüfen
+        env:
+          FACTORY_GATES_SKIP: ${{ vars.FACTORY_GATES_SKIP }}
+        run: python3 .github/scripts/factory_gates.py rls
+
+  security:
+    name: security
+    needs: [secrets, dependencies, sast, licenses, rls]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ergebnis zusammenfassen
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Ergebnisse: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::Eine Sicherheitsprüfung ist nicht grün ($result)."; exit 1 ;;
+            esac
+          done
