@@ -33,7 +33,7 @@ private struct PageImage: View {
                     .overlay(Rectangle().strokeBorder(.black.opacity(0.12)))
                     .shadow(color: .black.opacity(0.12), radius: 3, y: 2)
             } else if failed {
-                Text("Vorschau nicht verfügbar").font(.caption).foregroundStyle(.secondary)
+                Text(L("Vorschau nicht verfügbar")).font(.caption).foregroundStyle(.secondary)
             } else {
                 ProgressView().controlSize(.small)
             }
@@ -52,8 +52,8 @@ struct ResultPagesView: View {
 
     private func tile(_ page: SavedPage, single: Bool) -> some View {
         let name = page.file.lastPathComponent
-        let number = "Seite \(page.number) von \(page.total)"
-        let caption = page.signatures == 1 ? "1 Unterschrift" : "\(page.signatures) Unterschriften"
+        let number = L("Seite %ld von %ld", page.number, page.total)
+        let caption = page.signatures == 1 ? L("1 Unterschrift") : L("%ld Unterschriften", page.signatures)
         return Button { results.selected = page } label: {
             let layout = single ? AnyLayout(HStackLayout(spacing: 18)) : AnyLayout(VStackLayout(spacing: 7))
             layout {
@@ -65,7 +65,7 @@ struct ResultPagesView: View {
                     Text(single ? "\(number) · \(caption) in \(page.ink.title)" : number)
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                     if single {
-                        Label("Seite vergrößern", systemImage: "plus.magnifyingglass")
+                        Label(L("Seite vergrößern"), systemImage: "plus.magnifyingglass")
                             .foregroundStyle(Color.accentColor).padding(.top, 4)
                     }
                 }
@@ -75,8 +75,8 @@ struct ResultPagesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("\(name) · \(number) · Seite vergrößern")
-        .accessibilityLabel("\(name), \(number), \(caption) in \(page.ink.title). Seite vergrößern")
+        .help("\(name) · \(number) · \(L("Seite vergrößern"))")
+        .accessibilityLabel("\(name), \(number), \(caption) in \(page.ink.title). \(L("Seite vergrößern"))")
     }
 
     var body: some View {
@@ -97,9 +97,9 @@ struct ResultPagesView: View {
                 Text(page.file.lastPathComponent).font(.headline).lineLimit(1).truncationMode(.middle)
                 PageImage(page: page, size: 1400).frame(maxWidth: .infinity, maxHeight: .infinity)
                 HStack {
-                    Text("Seite \(page.number) von \(page.total)").foregroundStyle(.secondary)
+                    Text(L("Seite %ld von %ld", page.number, page.total)).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Schließen") { results.selected = nil }.keyboardShortcut(.cancelAction)
+                    Button(L("Schließen")) { results.selected = nil }.keyboardShortcut(.cancelAction)
                 }
             }
             .padding(20).frame(width: 550, height: 570)

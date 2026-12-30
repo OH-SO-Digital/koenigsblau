@@ -2,6 +2,13 @@ import AppKit
 
 final class DropView: NSView {
     var onDrop: (([URL]) -> Void)?
+    var appearanceChanged: (() -> Void)?
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+        appearanceChanged?()
+    }
+
     private var highlighted = false
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -41,5 +48,21 @@ final class DropView: NSView {
         NSColor.controlAccentColor.withAlphaComponent(highlighted ? 0.9 : 0.3).setStroke()
         path.lineWidth = highlighted ? 2 : 1
         path.stroke()
+    }
+}
+
+// Keep the original ink recognizable on a small sheet of paper in dark mode.
+final class SignaturePreview: NSImageView {
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if image != nil && effectiveAppearance.usesDarkColors {
+            NSColor(white: 0.95, alpha: 1).setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: 9, yRadius: 9).fill()
+        }
+        super.draw(dirtyRect)
     }
 }

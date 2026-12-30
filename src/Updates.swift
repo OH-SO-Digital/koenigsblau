@@ -9,14 +9,14 @@ final class Updates: NSObject, @preconcurrency SPUStandardUserDriverDelegate, NS
 
     func start(in window: NSWindow, menu: NSMenu) {
         self.window = window
-        menu.addItem(withTitle: "Nach Updates suchen …", action: #selector(check), keyEquivalent: "").target = self
+        menu.addItem(withTitle: L("Nach Updates suchen …"), action: #selector(check), keyEquivalent: "").target = self
         // Private builds have no feed. Never start Sparkle or prompt for access in these builds.
         guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return }
         let driver = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: self)
         controller = driver
         driver.updater.userAgentString = "Koenigsblau"
         driver.startUpdater()
-        menu.addItem(withTitle: "Automatisch nach Updates suchen", action: #selector(toggle), keyEquivalent: "").target = self
+        menu.addItem(withTitle: L("Automatisch nach Updates suchen"), action: #selector(toggle), keyEquivalent: "").target = self
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
@@ -35,9 +35,9 @@ final class Updates: NSObject, @preconcurrency SPUStandardUserDriverDelegate, NS
     @objc private func check() {
         guard let controller else {
             let alert = NSAlert()
-            alert.messageText = "Private Testversion"
-            alert.informativeText = "Die Update-Suche ist in dieser Version ausgeschaltet. Installiere neue Testversionen über das bereitgestellte DMG."
-            alert.addButton(withTitle: "Schließen")
+            alert.messageText = L("Private Testversion")
+            alert.informativeText = L("Die Update-Suche ist in dieser Version ausgeschaltet. Installiere neue Testversionen über das bereitgestellte DMG.")
+            alert.addButton(withTitle: L("Schließen"))
             alert.runModal()
             return
         }
@@ -60,10 +60,10 @@ final class Updates: NSObject, @preconcurrency SPUStandardUserDriverDelegate, NS
 
     func showReminder(version: String) {
         guard let window, reminder == nil else { return }
-        let button = NSButton(title: "Update verfügbar", target: self, action: #selector(check))
+        let button = NSButton(title: L("Update verfügbar"), target: self, action: #selector(check))
         button.bezelStyle = .recessed
         button.controlSize = .small
-        button.toolTip = "Königsblau \(version) ansehen und installieren"
+        button.toolTip = L("Königsblau %@ ansehen und installieren", version)
         button.sizeToFit()
         let accessory = NSTitlebarAccessoryViewController()
         accessory.layoutAttribute = .right

@@ -35,7 +35,7 @@ extension StoredProfile {
         guard let bitmap=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:320,pixelsHigh:88,
             bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,
             bytesPerRow:0,bitsPerPixel:0),let c=NSGraphicsContext(bitmapImageRep:bitmap)?.cgContext else {
-            throw Problem("Vorschaubild konnte nicht erstellt werden.")
+            throw Problem(L("Vorschaubild konnte nicht erstellt werden."))
         }
         c.clear(CGRect(x:0,y:0,width:320,height:88))
         let bounds=stroke.shape.boundingBox
@@ -44,7 +44,7 @@ extension StoredProfile {
         c.translateBy(x:-bounds.midX,y:-bounds.midY)
         c.addPath(stroke.shape);c.setFillColor(Ink.royal.color.cgColor);c.fillPath()
         guard let png=bitmap.representation(using:.png,properties:[:]) else {
-            throw Problem("Vorschaubild konnte nicht gespeichert werden.")
+            throw Problem(L("Vorschaubild konnte nicht gespeichert werden."))
         }
         self.init(hashes:stroke.hashes,preview:png)
     }
@@ -68,7 +68,7 @@ enum Profile {
         let status = SecItemCopyMatching(request as CFDictionary, &item)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess else { throw keychainError(status) }
-        guard let data = item as? Data else { throw Problem("Schlüsselbund konnte nicht gelesen werden.") }
+        guard let data = item as? Data else { throw Problem(L("Schlüsselbund konnte nicht gelesen werden.")) }
         return data
     }
 
@@ -85,7 +85,7 @@ enum Profile {
             q[kSecAttrAccessible as String]=kSecAttrAccessibleWhenUnlockedThisDeviceOnly
             status=SecItemAdd(q as CFDictionary,nil)
         }
-        guard status == errSecSuccess else { throw Problem("Speichern im Schlüsselbund fehlgeschlagen.") }
+        guard status == errSecSuccess else { throw Problem(L("Speichern im Schlüsselbund fehlgeschlagen.")) }
     }
     static func deleteIfConfirmed(_ response:NSApplication.ModalResponse,
                                   remove:() throws -> Void) rethrows -> Bool {
@@ -94,15 +94,15 @@ enum Profile {
         return true
     }
     private static func keychainError(_ status: OSStatus) -> Problem {
-        let reason = SecCopyErrorMessageString(status, nil) as String? ?? "Zugriff fehlgeschlagen."
-        return Problem("Schlüsselbund (\(status)) · \(reason)")
+        let reason = SecCopyErrorMessageString(status, nil) as String? ?? L("Zugriff fehlgeschlagen.")
+        return Problem(L("Schlüsselbund (%d) · %@", status, reason))
     }
 
     static func checkDeletion(_ status: OSStatus, remaining: OSStatus) throws {
         if remaining == errSecItemNotFound { return }
         if status != errSecSuccess && status != errSecItemNotFound { throw keychainError(status) }
         guard remaining == errSecSuccess else { throw keychainError(remaining) }
-        throw Problem("Das Profil ist weiterhin im Schlüsselbund vorhanden.")
+        throw Problem(L("Das Profil ist weiterhin im Schlüsselbund vorhanden."))
     }
 
     static func clear() throws {
@@ -121,7 +121,7 @@ enum Profile {
         if found == errSecItemNotFound { return }
         guard found == errSecSuccess else { throw keychainError(found) }
         guard let reference = result as? Data, !reference.isEmpty else {
-            throw Problem("Der Schlüsselbundeintrag konnte nicht eindeutig bestimmt werden.")
+            throw Problem(L("Der Schlüsselbundeintrag konnte nicht eindeutig bestimmt werden."))
         }
         // On macOS kSecMatchItemList limits both writes to the resolved item.
         var item = identity
@@ -136,13 +136,13 @@ enum Profile {
             if changed == errSecInvalidOwnerEdit,
                let service = identity[kSecAttrService as String] as? String,
                let account = identity[kSecAttrAccount as String] as? String {
-                throw Problem("macOS blockiert das Löschen (−25244). Suche in der Schlüsselbundverwaltung nach „\(service)“. Entferne nur den Eintrag mit dem Account „\(account)“ und starte Königsblau neu.")
+                throw Problem(L("macOS blockiert das Löschen (−25244). Suche in der Schlüsselbundverwaltung nach „%@“. Entferne nur den Eintrag mit dem Account „%@“ und starte Königsblau neu.", service, account))
             }
             guard changed == errSecSuccess || changed == errSecItemNotFound else {
                 throw keychainError(changed)
             }
             if let stored = try value(matching: identity), stored != emptyValue {
-                throw Problem("Das Profil ist weiterhin im Schlüsselbund vorhanden.")
+                throw Problem(L("Das Profil ist weiterhin im Schlüsselbund vorhanden."))
             }
             return
         }
@@ -152,7 +152,11 @@ enum Profile {
 
 enum Ink: Int, CaseIterable {
     case royal, ocean, midnight
-    var title:String { ["Königsblau","Türkisblau","Blauschwarz"][rawValue] }
+    var title:String { [L("Königsblau"),L("Türkisblau"),L("Blauschwarz")][rawValue] }
+    func labelColor(for appearance: NSAppearance) -> NSColor {
+        guard appearance.usesDarkColors else { return color }
+        return color.blended(withFraction: 0.50, of: .white) ?? .labelColor
+    }
     var fileSuffix: String {
         switch self {
         case .royal: return "_sig_blue"
@@ -256,10 +260,10 @@ final class Document {
     let pdf:InkPDF, input:Data
     var strokes=[Stroke]()
     init(_ url:URL) throws {
-        guard url.isFileURL, url.pathExtension.lowercased()=="pdf" else {throw Problem("Bitte eine PDF-Datei wählen.")}
+        guard url.isFileURL, url.pathExtension.lowercased()=="pdf" else {throw Problem(L("Bitte eine PDF-Datei wählen."))}
         input=try Data(contentsOf:url)
         pdf=InkPDF(data:input)
-        if !pdf.problem.isEmpty {throw Problem(pdf.problem)}
+        if !pdf.problem.isEmpty {throw Problem(L(pdf.problem))}
         let regex=try NSRegularExpression(pattern:#"(?<!\S)q\s+/Cs[0-9]+\s+cs\s+0\s+sc\s+([0-9.+\-\smlch]++)f\s+Q(?!\S)"#)
         for (i,stream) in pdf.streams.enumerated() {
             let text=String(decoding:stream.map{ $0<128 ? $0 : 127 },as:UTF8.self)
@@ -269,11 +273,11 @@ final class Document {
                 strokes.append(stroke)
             }
         }
-        if strokes.isEmpty {throw Problem("Keine passende Unterschrift gefunden. Füge in Apple Vorschau eine schwarze Unterschrift über „Unterschreiben“ ein und sichere das PDF mit ⌘S.")}
+        if strokes.isEmpty {throw Problem(L("Keine passende Unterschrift gefunden. Füge in Apple Vorschau eine schwarze Unterschrift über „Unterschreiben“ ein und sichere das PDF mit ⌘S."))}
     }
     func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal) throws -> [SavedPage] {
         let hits=strokes.filter { $0.matches(profile) }
-        if hits.isEmpty {throw Problem("Verwende genau die schwarze Unterschrift aus Apple Vorschau, die du auf der Signaturkarte benutzt hast.")}
+        if hits.isEmpty {throw Problem(L("Verwende genau die schwarze Unterschrift aus Apple Vorschau, die du auf der Signaturkarte benutzt hast."))}
         var changes=[NSNumber:Data]()
         for hit in hits.reversed() {
             let key=NSNumber(value:hit.index)
@@ -282,17 +286,17 @@ final class Document {
             changes[key]=stream
         }
         guard let data=pdf.render(changes),let before=PDFDocument(data:input),let after=PDFDocument(data:data),
-              before.pageCount==after.pageCount, before.pageCount>0 else {throw Problem("PDF-Prüfung fehlgeschlagen.")}
+              before.pageCount==after.pageCount, before.pageCount>0 else {throw Problem(L("PDF-Prüfung fehlgeschlagen."))}
         for i in 0..<before.pageCount {
             guard let a=before.page(at:i),let b=after.page(at:i),a.string==b.string,
-                  a.bounds(for:.mediaBox).equalToApprox(b.bounds(for:.mediaBox)),a.rotation==b.rotation else {throw Problem("Text oder Seitenformat weicht ab.")}
+                  a.bounds(for:.mediaBox).equalToApprox(b.bounds(for:.mediaBox)),a.rotation==b.rotation else {throw Problem(L("Text oder Seitenformat weicht ab."))}
         }
         let counts = Dictionary(grouping: hits, by: \.index).mapValues(\.count)
         let pages = pdf.pageStreams.enumerated().compactMap { index, streams -> (Int, Int)? in
             let count = streams.reduce(0) { $0 + counts[$1.intValue, default: 0] }
             return count > 0 ? (index + 1, count) : nil
         }
-        guard !pages.isEmpty else { throw Problem("Die geänderten Seiten konnten nicht zugeordnet werden.") }
+        guard !pages.isEmpty else { throw Problem(L("Die geänderten Seiten konnten nicht zugeordnet werden.")) }
         let stem = url.deletingPathExtension().lastPathComponent + ink.fileSuffix
         for n in 1...9999 {
             let file=url.deletingLastPathComponent().appendingPathComponent(stem+(n==1 ? "" : "_\(n)")+".pdf")
@@ -302,7 +306,7 @@ final class Document {
             }
             catch CocoaError.fileWriteFileExists {continue}
         }
-        throw Problem("Kein freier Dateiname gefunden.")
+        throw Problem(L("Kein freier Dateiname gefunden."))
     }
 }
 

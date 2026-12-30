@@ -3,6 +3,56 @@ import AppKit
 import PDFKit
 import AVFoundation
 
+// AC-12 / AC-13. Run in an isolated app bundle so macOS resolves the real resources.
+if CommandLine.arguments.contains("--locale-test") {
+    let language = CommandLine.arguments[1]
+    let english = language == "en"
+    precondition(Ink.royal.title == (english ? "Royal Blue" : "Königsblau"))
+    precondition(L("Seite %ld von %ld", 2, 3) == (english ? "Page 2 of 3" : "Seite 2 von 3"))
+    precondition(L("Unterschrift löschen") == (english ? "Delete signature" : "Unterschrift löschen"))
+    let legal = Bundle.main.url(forResource: "Impressum", withExtension: "txt")!
+    let legalText = try String(contentsOf: legal, encoding: .utf8)
+    precondition(legalText.contains(english ? "Managing directors" : "Geschäftsführung"))
+    let player = AVPlayer()
+    let mark = CMTime(seconds: 25, preferredTimescale: 600)
+    for dark in [false,true] {
+        let file = try Card.create(darkMode: dark)
+        defer { Card.discard(file) }
+        precondition(file.lastPathComponent == (english ? "Signature Card.pdf" : "Signaturkarte.pdf"))
+        let document = PDFDocument(url: file)!
+        let page = document.page(at: 0)!
+        precondition(page.string!.contains(english ? "Your signature card" : "Deine Signaturkarte"))
+        precondition(page.string!.contains(english ? "Camera" : "Kamera"))
+        let thumb = withExtendedLifetime(document) {
+            page.thumbnail(of: NSSize(width:440,height:282), for: .mediaBox)
+        }
+        let pixels = NSBitmapImageRep(data:thumb.tiffRepresentation!)!
+        let corner = pixels.colorAt(x:12, y:12)!.usingColorSpace(.sRGB)!
+        let field = pixels.colorAt(x:pixels.pixelsWide/2, y:pixels.pixelsHigh/2)!.usingColorSpace(.sRGB)!
+        precondition((corner.redComponent < 0.5) == dark && field.redComponent > 0.94)
+        let movie = Bundle.main.url(forResource: dark ? "Anleitung-Dark" : "Anleitung", withExtension: "mp4")!
+        precondition(movie.path.contains("/\(language).lproj/"))
+        MovieView.switchMovie(player, to: movie)
+        let asset = player.currentItem!.asset as! AVURLAsset
+        precondition(asset.url == movie)
+        let (playable,tracks,duration) = try await asset.load(.isPlayable, .tracks, .duration)
+        precondition(playable && tracks.count == 1 && tracks[0].mediaType == .video && abs(duration.seconds - 54) < 0.1)
+        if !dark {
+            let reached: Bool = await withCheckedContinuation { continuation in
+                player.seek(to: mark, toleranceBefore: .zero, toleranceAfter: .zero) { continuation.resume(returning: $0) }
+            }
+            precondition(reached)
+        } else {
+            for _ in 0..<60 where abs(player.currentTime().seconds - 25) > 0.05 {
+                try await Task.sleep(nanoseconds: 50_000_000)
+            }
+            precondition(abs(player.currentTime().seconds - 25) < 0.05 && player.rate == 0)
+        }
+    }
+    print("OK – AC-12 / AC-13 \(language) menus, light/dark PDF, white signature field and both movies")
+    exit(0)
+}
+
 // A geometric test path, generated without any handwriting or external PDF.
 func fixture(_ extra: String = "", page: String = "", parent: String = "",
              shape: String = "0 0 m 5 38 10 44 14 15 c 17 4 18 42 24 24 c 29 5 36 12 45 19 c 56 27 64 3 74 15 c 63 9 55 32 44 22 c 35 17 30 8 26 28 c 21 43 17 26 16 24 c 13 60 6 38 0 0 c h") -> Data {
@@ -164,7 +214,7 @@ print("OK – AC-6 pages 1 and 3 only, blue thumbnails, repeated signatures grou
 print("OK – AC-7 two successful files despite one invalid PDF")
 
 // AC-1. Local screencast without a microphone track.
-let movieURL = URL(fileURLWithPath: "../Resources/Anleitung.mp4")
+let movieURL = URL(fileURLWithPath: "../Resources/de.lproj/Anleitung.mp4")
 guard FileManager.default.fileExists(atPath: movieURL.path) else {
     print("AC-1 missing Anleitung.mp4")
     exit(1)

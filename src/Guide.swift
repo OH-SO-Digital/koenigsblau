@@ -27,7 +27,7 @@ struct SetupView: View {
     let open: () -> Void
     let cancel: () -> Void
 
-    private func step<Content: View>(_ number: Int, _ title: String,
+    private func step<Content: View>(_ number: Int, _ title: LocalizedStringKey,
                                      @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Text(String(number))

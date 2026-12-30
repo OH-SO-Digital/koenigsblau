@@ -37,3 +37,9 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Entscheidung | GitHub zählt DMG, Versionsliste und ZIP getrennt. Keine Nutzerkennung und keine Telemetrie. | Privater Build hat keinen Feed. |
 | 2026-12-30 | PO | Frage | Wie lassen sich Wartung und Update-Freigabe trennen? | Schritte und Mail-Abonnement in RELEASE.md dokumentiert. |
 | 2026-12-30 | Codex, Entwicklung | Antwort | AC-10 mit AppKit und AC-11 mit dem lokalen Schlüsselbund geprüft. | Private Builds blockieren den Feed. Sparkle bestätigt die signierte Versionsliste und die Signatur der ZIP-Datei für Build 39. Kein öffentlicher Rollout. |
+| 2026-12-30 | Codex, Entwicklung | Fund | AC-9. In Build 39 öffnete das Impressum mit dem Fokus im Text bei Scrollposition 0,46. | Zum Öffnen auf den Anfang scrollen und „Schließen“ fokussieren. |
+| 2026-12-30 | PO | Entscheidung | Beide Systemsprachen und beide Erscheinungsbilder inklusive Film und Signaturformular. | AC-12 und AC-13 |
+| 2026-12-30 | Codex, Entwicklung | Fund | Build 40 hat keine Sprachressourcen. | Englisch ist Rückfallsprache, falls macOS keine der unterstützten Sprachen bevorzugt. |
+| 2026-12-30 | Codex, Entwicklung | Entscheidung | Die Karte nutzt die Ansicht bei der Erstellung und lässt das Unterschriftsfeld weiß. | Die vier Filmvarianten zeigen Testfenster und ein nachgestelltes Kamerabeispiel ohne private Daten. |
+| 2026-12-30 | PO | Entscheidung | GitHub-Beschreibung auf Englisch. | Beschreibung und Standard-README auf Englisch, deutsche Anleitung verlinkt. |
+| 2026-12-30 | Codex, Entwicklung | Antwort | AC-12 und AC-13 auf macOS mit de-AT, en-GB und fr geprüft. | Übersetzungen, Rückfallsprache, Karten mit weißem Feld, vier 54-Sekunden-Filme sowie beibehaltene Pause und Filmposition bestanden. |

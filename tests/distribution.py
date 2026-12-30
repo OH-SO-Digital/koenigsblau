@@ -10,7 +10,7 @@ resources = app / "Resources"
 info = plistlib.loads((app / "Info.plist").read_bytes())
 company = "OH-SO Digital GmbH"
 assert company in info["NSHumanReadableCopyright"], "AC-9: rights holder missing in Finder"
-legal = (resources / "Impressum.txt").read_text()
+legal = (resources / "de.lproj/Impressum.txt").read_text()
 assert legal == (root / "Impressum.txt").read_text()
 for text in [company, "Matthias Schrader", "Harkortstraße 95", "22765 Hamburg",
              "hi@oh-so.com", "Amtsgericht Hamburg", "HRB 181942", "DE364225367",

@@ -22,3 +22,6 @@ audience: tech
 - AC-9: „Über Königsblau“, das offline verfügbare Impressum, Finder und Repository nennen OH-SO Digital GmbH als Rechteinhaberin. Matthias Schrader bleibt Autor. Lizenz und Fremdhinweise liegen der App bei.
 - AC-10: Private Builds starten keinen Updater. Bei öffentlichen Builds kann man die Suche ein- und ausschalten oder manuell auslösen. Ein verfügbarer neuer Build erscheint dezent in der Titelleiste. Sparkle prüft Feed und Update vor dem Entpacken. Keine stille Installation, kein Systemprofil.
 - AC-11: Das Release trennt DMG, Update-ZIP und signierten Feed. Getrennte GitHub-Zähler messen Abrufe, ohne Nutzer oder Dokumente zu erfassen.
+
+- AC-12: Die App nutzt beim Start die macOS-App-Sprache Deutsch oder Englisch mit Englisch als Rückfall. Dialoge, Menüs, Hilfen, Film, Formular, Fehler und Seitenvorschau gehören dazu. Produktname und Dateiendungen bleiben gleich.
+- AC-13: Die App folgt auch während der Laufzeit dem hellen oder dunklen Erscheinungsbild. Die Karte übernimmt das Design beim Erstellen. Auf dem weißen Signaturfeld und den PDF-Seiten bleibt die Tinte unverändert. Der Film behält beim Wechsel seine Position.

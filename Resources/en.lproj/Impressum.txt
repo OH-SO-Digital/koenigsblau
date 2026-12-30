@@ -1,0 +1,37 @@
+Publisher and rights holder of Königsblau
+OH-SO Digital GmbH
+Harkortstraße 95
+22765 Hamburg, Germany
+
+Contact
+hi@oh-so.com
+https://oh-so.com/de/contact
+
+Managing directors
+Axel Averdung, Florian Langmack, Holger Blank, Matthias Schrader, Philipp Kafkoulas and Pia Schott
+
+Registered office
+Hamburg, Germany
+Hamburg Local Court (Amtsgericht Hamburg), HRB 181942
+VAT ID DE364225367
+
+Author
+Matthias Schrader
+
+License
+© 2026 OH-SO Digital GmbH
+The application code is licensed under the Apache License 2.0. Third-party components are subject to their respective licenses. See “About Königsblau” → “Show licenses” for the complete license texts.
+
+Privacy
+Königsblau processes your PDFs and signatures on this Mac. It does not upload documents, file names or signatures, create a user ID or send usage analytics.
+
+Once you confirm your signature, the app stores checksums and a small preview in the local keychain. Use the trash button in the signature area to remove this profile. Your saved PDFs and signature in Apple Preview remain intact. Your ink preference is stored locally.
+
+The signature card is a temporary file. Königsblau tries to remove it when you finish or cancel setup. Copies may remain after a crash. If you save PDFs in a cloud folder, your provider may sync them.
+
+Updates
+Private test builds do not check for updates. In public builds, Sparkle can check once or regularly at your request. You can turn off automatic checks at any time in the app menu. PDF processing works without update checks.
+
+When you check for or download an update, GitHub receives connection data such as your IP address and the time of the request. Königsblau does not send a system profile. GitHub gives the publisher aggregate counts per file. For GitHub’s privacy statement, visit https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+
+For privacy questions, contact OH-SO Digital GmbH at the address above.

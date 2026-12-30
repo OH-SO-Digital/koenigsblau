@@ -1,49 +1,47 @@
 # Königsblau
 
-Eine native App für Apple Silicon ab macOS 13. Sie färbt eine bereits mit Vorschau eingefügte schwarze Vektorunterschrift in Königsblau, Türkisblau oder Blauschwarz ein.
+[Deutsch](README.de.md) · [Legal notice and privacy](Resources/en.lproj/Impressum.txt) · [Apache 2.0](LICENSE)
 
-## Anwendung
+Königsblau changes your saved Apple Preview signature from black to Royal Blue, Turquoise or Blue Black. Drop one or more signed PDFs on the app to create new copies next to the originals. All PDF processing stays on your Mac.
 
-1. Beim ersten Start öffnet „Signaturkarte öffnen“ die Karte direkt in der Apple-Vorschau-App. Bei Bedarf zeigt „Anleitungsfilm ansehen“ die Einrichtung und Verwendung Schritt für Schritt.
-2. In Vorschau auf „Unterschreiben“ klicken. Fehlt die Taste, erst „Markierungen“ anklicken.
-3. Falls nötig, dunkel auf weißem Papier unterschreiben. In Vorschau „Kamera“ wählen, das Blatt vor die Kamera halten, die Schrift an der blauen Linie ausrichten und mit „Fertig“ bestätigen. Alternativ die Unterschrift in Vorschau per Trackpad erstellen.
-4. Genau eine schwarze Unterschrift aus der Liste anklicken, in den Rahmen ziehen und die Karte mit ⌘S sichern. In der App „Königsblau“ die Form prüfen und bestätigen.
-5. In Apple Vorschau dieselbe schwarze Unterschrift in die gewünschten PDFs einsetzen und jedes Dokument mit ⌘S sichern. In Königsblau die Tinte wählen. Ein PDF oder mehrere gemeinsam auf das blaue Feld oder das App-Symbol ziehen. Jede Kopie liegt neben ihrem Original. Je nach Tinte endet ihr Dateiname auf `_sig_blue.pdf` (Königsblau), `_sig_turquoise.pdf` (Türkisblau) oder `_sig_dark_blue.pdf` (Blauschwarz). Bei gleichen Namen folgt eine Nummer.
-6. Unter der Zusammenfassung zeigt Königsblau jede eingefärbte Seite einmal mit Dateinamen und Seitenzahl. Zum Vergrößern das Miniaturbild anklicken. Die nächste Verarbeitung ersetzt die Vorschauen. Verursacht ein PDF einen Fehler, laufen die übrigen Dateien weiter.
+For Apple Silicon Macs running macOS 13 or later. The app follows your macOS language preferences (English or German) and switches between Light and Dark Mode. The signature card and the chaptered video tutorial are available in both languages and appearances.
 
-Beim Farbwechsel zeigt das Unterschriftsfeld sofort die gewählte Tinte. Bereits gespeicherte Dateien und ihre Seitenvorschauen behalten ihre Farbe. Profile aus 2.2 funktionieren weiterhin. „Vorschaubild ergänzen“ liest die passende Unterschrift einmalig über die Karte ein. Der Papierkorb im blauen Feld löscht nach der Bestätigung „Wirklich löschen?“ das lokale Profil einschließlich Bild. Die App setzt keine Unterschrift in ein leeres PDF ein.
+## First use
 
-Die Erkennung unterstützt nur die gelernte schwarze Vektorform aus Vorschau. Scans, Fotos, Signaturen anderer Anwendungen und neu geschriebene Varianten werden nicht unterstützt. Die Erkennung prüft keine Identität. Das Ergebnis vor der Weitergabe ansehen.
+1. Click **Open signature card**. The app opens a temporary PDF in Apple Preview.
+2. Click **Sign**. If the button is hidden, click **Show Markup Toolbar**. Choose a saved black signature. To create one, sign a white sheet of paper in black, select **Camera**, align your signature with the blue line and click **Done**.
+3. Drag one signature into the blue box, save with **⌘S** and confirm the preview in Königsblau. The local keychain stores checksums and a small image. The trash button removes this profile after confirmation. Your saved signature in Preview and existing PDFs remain intact.
 
-## Film exportieren
+## Recolor a PDF
 
-Der lokale Screencast zeigt die Apple-Vorschau-App und Königsblau mit einer künstlichen Testform. Die Kameraauswahl wird erklärt, ohne ein Kamerabild aufzuzeichnen. Über „Kapitel“ lässt sich die Einrichtung überspringen. Mit `bash scripts/film.sh` kopierst du den eingebetteten Film nach `.build/film/Signaturkarte.mp4`.
+Use the same saved signature in Preview, press **⌘S**, choose an ink color in Königsblau and drop your PDFs on the window or app icon. Select a thumbnail to inspect a changed page. Review your copy before sharing it.
 
+| Ink | File suffix |
+| --- | --- |
+| Royal Blue | `_sig_blue.pdf` |
+| Turquoise | `_sig_turquoise.pdf` |
+| Blue Black | `_sig_dark_blue.pdf` |
 
-## Lokaler Build
+Existing copies are preserved by numbering subsequent files. The app only recognizes the matching black vector signature from Apple Preview. It cannot add a new signature, verify identity or process scanned signatures, photos or digitally signed PDFs.
 
-Auf einem Apple-Silicon-Mac mit Xcode Command Line Tools, Python 3, CMake, Ninja, pkg-config und jpeg-turbo im Suchpfad von pkg-config ausführen.
+## Build and test
 
-    brew install cmake ninja pkgconf jpeg-turbo
-    bash scripts/build.sh
-    bash scripts/test.sh
+On an Apple Silicon Mac with Xcode Command Line Tools and Python 3, run
 
-Der Build prüft die SHA-256-Werte der Abhängigkeiten in scripts/deps.sh. Er bindet qpdf und libjpeg-turbo statisch ein und liefert Sparkle 2 als Framework mit. Die letzte Ausgabezeile nennt den neuen App-Ordner. WORK kann auf ein absolutes Build-Verzeichnis zeigen. Die Tests verwenden synthetische PDF-Daten.
+```sh
+brew install cmake ninja pkgconf jpeg-turbo
+bash scripts/build.sh
+bash scripts/test.sh
+```
 
-Das Installationsfenster wird von scripts/installer.sh mit uv und dmgbuild 2.0.0 erstellt. Es enthält die App und einen Link auf /Applications. PERSONAL_ICON kann beim lokalen Build auf eine eigene ICNS-Datei verweisen. Vor der Weitergabe die Nutzungsrechte des Icons prüfen.
+The last build line gives the staging directory. The build checks SHA-256 digests, links qpdf and libjpeg-turbo statically and bundles Sparkle 2. Test documents use synthetic paths. Set `WORK` to an absolute path to choose another build directory.
 
-Für die Distribution SIGN_IDENTITY und NOTARY_PROFILE lokal für Developer ID und das bestehende Schlüsselbundprofil setzen. Nach Prüfung des App-Ordners bash scripts/release.sh mit dem Ordner als einzigem Argument ausführen. Das Skript übermittelt App und DMG zur Notarisierung an Apple. Das DMG liegt danach im neuen release-Unterordner des Build-Verzeichnisses.
+## Distribution
 
-## Updates
+Private test builds have no update feed. Public builds support signed Sparkle updates after opt-in or a manual check. The app sends no usage analytics. See the [release guide](RELEASE.md) and [security notes](SECURITY.md) in German.
 
-Private Builds fragen keine Updates ab. Bei öffentlichen Builds prüft Sparkle auf Wunsch die signierte Versionsliste. Die Anwendung sendet keine Nutzungsstatistiken. [Releases, Updates und Abrufzahlen](RELEASE.md) erklärt die einzelnen Schritte.
+## Credits
 
-## Anbieterin, Autor und Lizenz
-
-Anbieterin und Rechteinhaberin ist die OH-SO Digital GmbH, Hamburg. Autor ist Matthias Schrader. © 2026 OH-SO Digital GmbH.
-
-[Impressum und Datenschutz](Impressum.txt) sind auch im App-Menü offline verfügbar.
-
-Der eigene Code steht unter der [Apache License 2.0](LICENSE). [NOTICE](NOTICE) nennt die Fremdkomponenten. Die jeweiligen Lizenztexte liegen im App-Bundle unter Contents/Resources/Lizenzen.
+© 2026 OH-SO Digital GmbH, publisher and rights holder. Written by Matthias Schrader. The application code is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and the bundled third-party licenses in **About Königsblau → Show licenses**.
 
 This software is based in part on the work of the Independent JPEG Group.
