@@ -1,10 +1,12 @@
 """Finder layout for the signed macOS application."""
 import os
 import sys
+import unicodedata
 import dmgbuild
 
 app, artwork, destination = sys.argv[1:]
-name = os.path.basename(app)
+# Match the decomposed filename on the HFS+ volume in Finder's Iloc record.
+name = unicodedata.normalize("NFD", os.path.basename(app))
 dmgbuild.build_dmg(destination, "Königsblau installieren", settings={
     "format": "UDZO",
     "files": [app],

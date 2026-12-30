@@ -9,3 +9,7 @@ art=$(mktemp -d "$(dirname "$target")/artwork.XXXXXXXX")
 swift -module-cache-path "$art/cache" "$here/../tools/Installer.swift" "$art"
 uv run --no-project --with dmgbuild==2.0.0 python "$here/installer.py" "$app" "$art/install.png" "$target"
 hdiutil verify "$target" >/dev/null
+mount=$(mktemp -d "$art/volume.XXXXXXXX")
+hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$target" >/dev/null
+trap 'hdiutil detach "$mount" >/dev/null' EXIT
+uv run --no-project --with dmgbuild==2.0.0 python "$here/../tests/installer.py" "$mount"
