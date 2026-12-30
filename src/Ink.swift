@@ -65,6 +65,12 @@ enum Profile {
         }
         guard status == errSecSuccess else { throw Problem("Speichern im Schlüsselbund fehlgeschlagen.") }
     }
+    static func deleteIfConfirmed(_ response:NSApplication.ModalResponse,
+                                  remove:() throws -> Void) rethrows -> Bool {
+        guard response == .alertSecondButtonReturn else {return false}
+        try remove()
+        return true
+    }
     static func clear() throws {
         let status=SecItemDelete(query as CFDictionary)
         if status != errSecSuccess && status != errSecItemNotFound {throw Problem("Profil konnte nicht gelöscht werden.")}

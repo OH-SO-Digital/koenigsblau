@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 : "${SIGN_IDENTITY:?}" "${NOTARY_PROFILE:?}"
+here=$(cd "$(dirname "$0")" && pwd)
 cd "$1"
 app="Unterschrift Blau.app"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
@@ -17,8 +18,7 @@ codesign --verify --deep --strict "$app"
 ditto -c -k --keepParent "$app" "$out/App.zip"
 notarize "$out/App.zip" "$app"
 spctl -a -vv -t execute "$app"
-ln -s /Applications Applications
-hdiutil create -volname 'Unterschrift Blau' -srcfolder "$PWD" -format UDZO -fs HFS+ "$dmg"
+bash "$here/installer.sh" "$app" "$dmg"
 codesign --timestamp --sign "$SIGN_IDENTITY" "$dmg"
 notarize "$dmg" "$dmg"
 spctl -a -vv -t open --context context:primary-signature "$dmg"

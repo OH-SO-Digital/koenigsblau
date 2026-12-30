@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 
 // A geometric test path, generated without any handwriting or external PDF.
 func fixture(_ extra: String = "") -> Data {
@@ -46,6 +47,9 @@ print("OK – digital signature guard, profile, colors, suffix, collisions, orig
 precondition(Film.route(existing:false) == Array(0...6))
 precondition(Film.route(existing:true) == [0,3,4,5,6])
 let card = try Card.data()
+let instructions = PDFDocument(data:card)?.string ?? ""
+precondition(instructions.contains("„Unterschreiben“") && instructions.contains("„Markierungen“"))
+precondition(!instructions.contains("Markierungsleiste"))
 try card.write(to:url)
 do { _ = try Document(url); fatalError("empty card accepted") }
 catch { precondition(error.localizedDescription.contains("Keine passende")) }
@@ -57,3 +61,15 @@ let current = try StoredProfile(stroke)
 let restored = try StoredProfile.decode(JSONEncoder().encode(current))
 precondition(restored.hashes == legacy.hashes && restored.image != nil)
 print("OK – film, blank card, legacy and thumbnail profiles")
+
+// AC-3. Never access a real keychain in the deletion test.
+var removals = 0
+let canceled = Profile.deleteIfConfirmed(.alertFirstButtonReturn, remove:{removals += 1})
+precondition(!canceled && removals == 0)
+let deleted = Profile.deleteIfConfirmed(.alertSecondButtonReturn, remove:{removals += 1})
+precondition(deleted && removals == 1)
+do {
+    _ = try Profile.deleteIfConfirmed(.alertSecondButtonReturn, remove:{throw Problem("gesperrt")})
+    fatalError("Deletion error ignored")
+} catch {precondition(error.localizedDescription == "gesperrt")}
+print("OK – cancel, confirmed deletion and keychain failure")

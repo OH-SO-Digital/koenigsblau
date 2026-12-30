@@ -35,4 +35,8 @@ for tag, name in [(b'icp4','icon_16x16'), (b'icp5','icon_32x32'),
 body = b''.join(parts)
 (Path(sys.argv[1])/'Contents/Resources/AppIcon.icns').write_bytes(b'icns'+struct.pack('>I',len(body)+8)+body)
 PY
+# Optional local artwork is embedded before signing. Never copy a legacy bundle.
+if [[ -n "${PERSONAL_ICON:-}" ]]; then
+    cp -X "$PERSONAL_ICON" "$APP/Contents/Resources/AppIcon.icns"
+fi
 echo "$stage"

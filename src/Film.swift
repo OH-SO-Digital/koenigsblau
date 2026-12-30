@@ -3,7 +3,7 @@ import AppKit
 // AC-1. Both the offline movie and the interactive guide use the same scenes.
 enum Film {
     static let scenes: [(title:String, caption:String, seconds:Int)] = [
-        ("Die Signaturkarte öffnen", "Klicke in der App auf „Signaturkarte in Vorschau öffnen“. Blende dort mit dem Stift die Werkzeugleiste ein. Klicke auf „Unterschreiben“.",6),
+        ("Die Signaturkarte öffnen", "Öffne die Signaturkarte in Vorschau. Klicke auf „Unterschreiben“. Fehlt die Taste, klicke zuerst auf „Markierungen“.",6),
         ("Auf weißem Papier unterschreiben", "Schreibe mit einem dunklen Stift auf ein weißes Blatt ohne Linien. Lass rund um deine Unterschrift etwas Platz.",5),
         ("Mit der Mac-Kamera erfassen", "Wähle „Unterschrift erstellen“, falls angezeigt, dann „Kamera“. Halte die Schrift vor der Kamera an die blaue Linie. Prüfe die Form und klicke auf „Fertig“.",8),
         ("Deine Unterschrift einsetzen", "Klicke unter „Unterschreiben“ auf deine gespeicherte Unterschrift. Ziehe sie ins blaue Feld der Karte. Lass die Schrift schwarz.",7),
@@ -90,14 +90,11 @@ enum Film {
                 box(143,87,274,41,blue)
                 label("Signaturkarte in Vorschau öffnen",158,98,15,.white,.semibold)
                 cursor(330,144-34*ease(0,0.13),ease(0.13,0.26))
-            } else if t<0.56 {
-                box(364,17,35,33,blue,8,true)
-                cursor(276+105*ease(0.26,0.43),128-92*ease(0.26,0.43),ease(0.43,0.56))
             } else {
                 box(403,17,37,33,blue,8,true)
                 box(342,57,157,30,dark)
                 label("Unterschreiben",365,63,14,.white)
-                cursor(381+40*ease(0.56,0.76),36,ease(0.76,0.95))
+                cursor(330+91*ease(0.27,0.62),144-108*ease(0.27,0.62),ease(0.62,0.91))
             }
         case 1:
             box(113,33,342,164,pale)

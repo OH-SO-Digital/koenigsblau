@@ -80,7 +80,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let dropHint=NSTextField(labelWithString:"")
     let chooseButton=NSButton()
     let resetButton=NSButton()
-    let symbol=NSImageView(image:NSImage(systemSymbolName:"signature",accessibilityDescription:"Unterschrift")!)
     var learning=false
     var outputs: [URL] = []
 
@@ -161,8 +160,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         instructions.alignment = .leading
         instructions.spacing=18
         for (n,entry) in [
-            ("Karte in Vorschau öffnen","Öffne die Karte über die Taste oben. Blende in Vorschau mit dem Stiftsymbol die Werkzeugleiste ein."),
-            ("„Unterschreiben“ wählen","Wähle deine Unterschrift. Noch keine gespeichert? Unterschreibe auf weißem Papier und halte es im Bereich „Kamera“ an die blaue Linie. Klicke auf „Fertig“ und wähle die neue Unterschrift."),
+            ("Karte in Vorschau öffnen","Klicke in Vorschau auf „Unterschreiben“. Fehlt die Taste, klicke zuerst auf „Markierungen“."),
+            ("Unterschrift auswählen","Wähle deine schwarze Unterschrift. Noch keine gespeichert? Unterschreibe auf weißem Papier und halte es im Bereich „Kamera“ an die blaue Linie. Klicke auf „Fertig“ und wähle die neue Unterschrift."),
             ("Einsetzen und bestätigen","Ziehe die schwarze Unterschrift in das Feld. Sichere mit ⌘S und bestätige die erkannte Form in Unterschrift Blau.")
         ].enumerated() {
             let number=NSTextField(labelWithString:"\(n+1)")
@@ -185,7 +184,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stack.addArrangedSubview(drop)
         drop.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         drop.heightAnchor.constraint(equalToConstant: 135).isActive = true
-        symbol.symbolConfiguration=NSImage.SymbolConfiguration(pointSize:36,weight:.regular)
         dropTitle.font = .systemFont(ofSize:17,weight:.medium)
         dropHint.font = .systemFont(ofSize:12)
         dropHint.textColor = .secondaryLabelColor
@@ -193,7 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         previewImage.setAccessibilityLabel("Deine Unterschrift in Königsblau")
         previewImage.widthAnchor.constraint(equalToConstant:240).isActive=true
         previewImage.heightAnchor.constraint(equalToConstant:66).isActive=true
-        let dropStack=NSStackView(views:[symbol,previewImage,dropTitle,dropHint])
+        let dropStack=NSStackView(views:[previewImage,dropTitle,dropHint])
         dropStack.orientation = .vertical
         dropStack.spacing = 6
         dropStack.translatesAutoresizingMaskIntoConstraints = false
@@ -207,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         chooseButton.bezelStyle = .rounded
         reveal.target = self; reveal.action = #selector(showOutputs)
         reveal.bezelStyle = .rounded; reveal.isEnabled = false
-        resetButton.title="Unterschrift vergessen …"
+        resetButton.title="Unterschrift löschen …"
         resetButton.target=self; resetButton.action=#selector(reset)
         let buttons = NSStackView(views: [chooseButton, reveal, resetButton])
         buttons.spacing = 8
@@ -298,8 +296,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let waiting=cardURL != nil
         let thumbnail=profile?.image
         previewImage.image=thumbnail;previewImage.isHidden=thumbnail==nil
-        symbol.isHidden=thumbnail != nil
-        symbol.image=NSImage(systemSymbolName:first ? "doc.badge.plus" : "signature",accessibilityDescription:nil)
         cardButton.isHidden=thumbnail != nil
         cancelCard.isHidden = !waiting
         cardButton.title=waiting ? "Zurück zur Signaturkarte" : (first ? "Signaturkarte in Vorschau öffnen" : "Vorschaubild ergänzen")
@@ -312,7 +308,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         picker.isHidden = first
         intro.stringValue=first ? (waiting ? "Setze in Apple Vorschau deine schwarze Unterschrift in den Rahmen der Karte. Sichere mit ⌘S und bestätige hier die erkannte Form." : "Erstelle zuerst eine PDF-Signaturkarte. Damit lernt die App, welche Unterschrift aus Apple Vorschau sie später einfärben soll.") : "Unterschreibe dein PDF in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere mit ⌘S und ziehe das PDF hierher. Die farbige Kopie endet auf _sig_blue.pdf."
         dropTitle.stringValue="PDFs mit deiner Vorschau-Unterschrift hierher ziehen"
-        dropHint.stringValue=thumbnail == nil ? "Ergänze das Vorschaubild einmalig mit der Signaturkarte." : "Deine Unterschrift in Königsblau · Ausgabefarbe oben wählen"
+        dropHint.stringValue=thumbnail == nil ? "Version 2.2 speicherte nur Prüfsummen. Ergänze das Bild mit der Karte." : "Deine Unterschrift in Königsblau · Ausgabefarbe oben wählen"
         status.stringValue=waiting ? "Warte auf die gespeicherte Signaturkarte …" : (first ? "Noch keine Signaturkarte eingerichtet" : "Bereit")
         updateColor()
     }
@@ -321,7 +317,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let color=dark ? ink.color.blended(withFraction:0.48,of:.white)! : ink.color
         picker.layer?.backgroundColor=color.withAlphaComponent(0.12).cgColor
         picker.attributedTitle=NSAttributedString(string:ink.title+"  ⌄",attributes:[.font:NSFont.systemFont(ofSize:23,weight:.semibold),.foregroundColor:color])
-        symbol.contentTintColor=color
     }
     @objc func pickInk() {
         let menu=NSMenu()
@@ -342,13 +337,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UserDefaults.standard.set(ink.rawValue,forKey:"ink");updateColor()
     }
     @objc func reset() {
-        guard pending==0,!learning else {return}
+        guard pending==0, !learning, profile != nil else {return}
         let alert=NSAlert()
-        alert.messageText="Gelernte Unterschrift vergessen?"
-        alert.informativeText="Die Prüfsummen und das Vorschaubild werden aus dem Schlüsselbund gelöscht. Anschließend kannst du eine andere Unterschrift einrichten."
-        alert.addButton(withTitle:"Abbrechen");alert.addButton(withTitle:"Vergessen")
-        if alert.runModal() == .alertSecondButtonReturn {
-            do {try Profile.clear();endCard();profile=nil;previewImage.image=nil;log.string="";outputs=[];reveal.isEnabled=false;refresh()} catch {append(error.localizedDescription)}
+        alert.alertStyle = .warning
+        alert.messageText="Wirklich löschen?"
+        alert.informativeText="Deine importierte Unterschrift wird aus Unterschrift Blau entfernt. Das Vorschaubild und die Prüfsummen werden aus dem lokalen Schlüsselbund gelöscht. Deine Unterschrift in Apple Vorschau und deine PDFs bleiben erhalten."
+        let cancel=alert.addButton(withTitle:"Abbrechen")
+        cancel.keyEquivalent="\u{1b}"
+        alert.window.defaultButtonCell=cancel.cell as? NSButtonCell
+        let delete=alert.addButton(withTitle:"Unterschrift löschen")
+        delete.hasDestructiveAction=true
+        delete.keyEquivalent=""
+        do {
+            guard try Profile.deleteIfConfirmed(alert.runModal(),remove:Profile.clear) else {return}
+            endCard()
+            profile=nil
+            previewImage.image=nil
+            log.string=""
+            outputs=[]
+            reveal.isEnabled=false
+            refresh()
+            showGuide()
+        } catch {
+            status.stringValue="Löschen fehlgeschlagen"
+            append(error.localizedDescription)
         }
     }
 
@@ -403,7 +415,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         self.window.makeKeyAndOrderFront(nil)
                         let panel=NSAlert()
                         panel.messageText="Ist das deine Unterschrift?"
-                        panel.informativeText="Die App speichert Prüfsummen und dieses kleine Vorschaubild im lokalen Schlüsselbund. Das Bild ist im App-Fenster sichtbar. Mit „Unterschrift vergessen“ löschst du beides."
+                        panel.informativeText="Die App speichert Prüfsummen und dieses kleine Vorschaubild im lokalen Schlüsselbund. Das Bild ist im App-Fenster sichtbar. Mit „Unterschrift löschen“ löschst du beides."
                         let view=NSImageView(image:image)
                         view.frame=NSRect(x:0,y:0,width:320,height:88)
                         panel.accessoryView=view
@@ -431,7 +443,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.activate(ignoringOtherApps:true)
         guard let profile else {
-            closeGuide()
+            if cardURL == nil && guide == nil {showGuide()}
             status.stringValue="Bitte erst die Signaturkarte einrichten und danach die PDFs erneut ablegen."
             return
         }
