@@ -150,3 +150,9 @@
 "Keine passende Unterschrift und kein passendes Kürzel gefunden." = "No matching signature or initials found.";
 "Königsblau speichert beide Bilder und Prüfsummen im lokalen Schlüsselbund. Vorhandene Zeichen werden eingefärbt. Der Schalter ergänzt fehlende Kürzel." = "Königsblau stores both images and checksums in the local keychain. Existing marks will be recolored. Use the switch to add missing initials.";
 "Kürzel ergänzt" = "Initials added";
+"Als Kopie gesichert?" = "Saved a copy?";
+"Gespeicherte Karte auswählen …" = "Choose saved card …";
+"Wähle einen privaten, lokalen Ordner. Die Karte bleibt dort, bis du sie selbst löschst." = "Choose a private folder on your Mac. The card stays there until you delete it.";
+"Sichern und öffnen" = "Save and open";
+"Wähle die ausgefüllte Signaturkarte oder die in Vorschau gesicherte Kopie." = "Choose your completed signature card or the copy you saved in Preview.";
+"Diese Datei existiert schon. Wähle einen neuen Namen oder öffne die gespeicherte Karte." = "This file already exists. Choose a new name or open the saved card.";

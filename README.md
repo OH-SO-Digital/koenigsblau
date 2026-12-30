@@ -10,9 +10,11 @@ For Apple Silicon Macs running macOS 13 or later. The app follows your macOS lan
 
 A 12.5-second intro shows how to choose an ink and drop a PDF. Select **Skip** or press Escape to go straight to setup. With an existing profile or Reduce Motion enabled, the intro only plays on request. Choose **Königsblau → Watch the intro** to replay it. **Watch the tutorial** opens the step-by-step guide.
 
-1. If you also use initials, turn on **Initials**. The right field stays grey when this switch is off. Click **Open signature card**. The app opens a temporary PDF in Apple Preview.
+1. If you also use initials, turn on **Initials**. The right field stays grey when this switch is off. Click **Open signature card**. Choose a private folder on your Mac and click **Save and open**. The card opens in Apple Preview.
 2. Click **Sign**. If the button is hidden, click **Show Markup Toolbar**. Choose a saved black signature. To create one, sign a white sheet of paper in black, select **Camera**, align your signature with the blue line and click **Done**.
 3. Drag your signature into the left box. If enabled, add your initials as a separate black Preview signature in the right box. Save with **⌘S** and confirm in Königsblau. Use **Königsblau → Edit Signature Card…** to add, replace or remove initials later. The local keychain stores checksums and a small image for each mark. The trash button removes this profile after confirmation. Your saved signature in Preview and existing PDFs remain intact.
+
+If Preview created a copy, use **Choose saved card …** to select the completed PDF. Any filename works. For a card with both marks, enable **Initials** first. The PDF stays in the folder you chose. Delete it and any copies when you no longer need them.
 
 ## Recolor a PDF
 

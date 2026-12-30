@@ -30,6 +30,7 @@ private struct OpenCardStyle: ButtonStyle {
 struct SetupView: View {
     @ObservedObject var state: SetupState
     let open: () -> Void
+    let choose: () -> Void
     let cancel: () -> Void
 
     private func step<Content: View>(_ number: Int, _ title: LocalizedStringKey,
@@ -78,7 +79,7 @@ struct SetupView: View {
                     .disabled(state.waiting)
                 }
             }
-            Divider().padding(.vertical, 24)
+            Divider().padding(.vertical, 18)
             let detailTitle: LocalizedStringKey = state.removingInitials ? "Kürzel entfernen"
                 : (state.editing ? "Kürzel ergänzen oder ersetzen" : "Unterschrift auswählen, einsetzen und bestätigen")
             step(2, detailTitle) {
@@ -108,13 +109,14 @@ struct SetupView: View {
                         Text("Ziehe sie ins linke Feld und sichere mit **⌘S**. Bestätige dann in Königsblau.")
                     }
                 }
-                if state.message.isEmpty {
-                    if state.waiting {
-                        Text("Warte auf die gespeicherte Signaturkarte …")
-                            .font(.callout).foregroundStyle(.secondary)
-                    }
-                } else {
+                if !state.message.isEmpty {
                     Text(state.message).font(.callout).foregroundStyle(.primary)
+                }
+                if !state.editing || state.includeInitials {
+                    HStack(spacing: 8) {
+                        if state.waiting { Text("Als Kopie gesichert?").foregroundStyle(.secondary) }
+                        Button("Gespeicherte Karte auswählen …", action: choose).buttonStyle(.link)
+                    }.font(.callout)
                 }
             }
             Spacer(minLength: 12)

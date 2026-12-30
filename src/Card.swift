@@ -163,17 +163,55 @@ enum Card {
         }
     }
 
-    static var folder:URL {FileManager.default.temporaryDirectory.appendingPathComponent("app.koenigsblau.einrichtung",isDirectory:true)}
-    static func create(darkMode: Bool = false, includeInitials: Bool = false, addingOnly: Bool = false) throws -> URL {
-        let dir=folder.appendingPathComponent(UUID().uuidString,isDirectory:true)
-        try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
-        let file=dir.appendingPathComponent(L("Signaturkarte.pdf"))
-        try data(darkMode: darkMode, includeInitials: includeInitials, addingOnly: addingOnly).write(to:file,options:.withoutOverwriting)
-        return file
+    // Preview edits PDFs in a user-selected location in place. It duplicates
+    // files in our private container before the first change.
+    static func create(at file: URL, darkMode: Bool = false, includeInitials: Bool = false,
+                       addingOnly: Bool = false) throws -> Session {
+        let blank = try data(darkMode: darkMode, includeInitials: includeInitials, addingOnly: addingOnly)
+        do {
+            try blank.write(to: file, options: .withoutOverwriting)
+        } catch CocoaError.fileWriteFileExists {
+            throw Problem(L("Diese Datei existiert schon. Wähle einen neuen Namen oder öffne die gespeicherte Karte."))
+        }
+        return try Session(file)
     }
-    static func discard(_ file:URL) {
-        guard file.lastPathComponent==L("Signaturkarte.pdf"),file.deletingLastPathComponent().deletingLastPathComponent().standardizedFileURL.path==folder.standardizedFileURL.path else {return}
-        try? FileManager.default.removeItem(at:file)
-        _=rmdir(file.deletingLastPathComponent().path)
+
+    // Both new and imported cards belong to the user. Never delete them or
+    // persist an access bookmark. Keep the exact snapshot shown for confirmation.
+    final class Session {
+        let url: URL
+        private let scoped: Bool
+        private(set) var snapshot: Data
+        private var pending: Data?
+
+        init(_ file: URL) throws {
+            guard file.isFileURL, file.pathExtension.lowercased() == "pdf" else {
+                throw Problem(L("Bitte eine PDF-Datei wählen."))
+            }
+            let access = file.startAccessingSecurityScopedResource()
+            do {
+                snapshot = try Data(contentsOf: file)
+            } catch {
+                if access { file.stopAccessingSecurityScopedResource() }
+                throw error
+            }
+            url = file
+            scoped = access
+        }
+
+        deinit {
+            if scoped { url.stopAccessingSecurityScopedResource() }
+        }
+
+        func savedChanges() -> Bool {
+            guard let data = try? Data(contentsOf: url), !data.isEmpty, data != snapshot else {
+                pending = nil
+                return false
+            }
+            guard data == pending else { pending = data; return false }
+            snapshot = data
+            pending = nil
+            return true
+        }
     }
 }

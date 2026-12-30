@@ -34,8 +34,11 @@ if CommandLine.arguments.contains("--locale-test") {
         precondition(playableIntro && (10...15).contains(durationIntro.seconds))
         precondition(tracksIntro.count == 1 && tracksIntro.first?.mediaType == .video)
         print("OK – AC-15 \(language) \(intro.lastPathComponent) \(durationIntro.seconds)s, first launch and replay labels")
-        let file = try Card.create(darkMode: dark)
-        defer { Card.discard(file) }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent(L("Signaturkarte.pdf"))
+        _ = try Card.create(at: file, darkMode: dark)
         precondition(file.lastPathComponent == (english ? "Signature Card.pdf" : "Signaturkarte.pdf"))
         let document = PDFDocument(url: file)!
         let page = document.page(at: 0)!
@@ -384,6 +387,33 @@ let fullCard=try sheet(fullBox,"Full")
 let shortCard=try sheet(initialBox,"Initials")
 let cardVersion=try Data(contentsOf:fullCard)
 let signatureOnly=try Card.enroll(cardVersion,includeInitials:false,existing:nil)
+
+// AC-26: Preview saves atomically. Only a stable original or an explicit copy is accepted.
+func testAC26CardSave() throws {
+    let destination = dir.appendingPathComponent("Card.pdf")
+    let copy = dir.appendingPathComponent("Signaturkarte Kopie.pdf")
+    do {
+        let session = try Card.create(at: destination)
+        precondition(!session.savedChanges())
+        try cardVersion.write(to: copy, options: .atomic)
+        precondition(!session.savedChanges(), "AC-26: unrelated files must not be watched")
+        let selected = try Card.Session(copy)
+        let saved = try Card.enroll(selected.snapshot, includeInitials: false, existing: nil)
+        precondition(saved.hashes == signatureOnly.hashes)
+        try Card.validateSnapshot(selected.snapshot, at: copy)
+        try cardVersion.write(to: destination, options: .atomic)
+        precondition(!session.savedChanges() && session.savedChanges() && !session.savedChanges())
+        precondition(session.snapshot == cardVersion)
+        do {
+            _ = try Card.create(at: destination)
+            fatalError("AC-26: existing card overwritten")
+        } catch is Problem {}
+    }
+    try Card.validateSnapshot(cardVersion, at: destination)
+    try Card.validateSnapshot(cardVersion, at: copy)
+    print("OK – AC-26 direct save, explicit copy, no overwrite or cleanup of user files")
+}
+try testAC26CardSave()
 let changedCard=try sheet(fullBox,"Resaved")
 try Data(contentsOf:bothCard).write(to:changedCard,options:.atomic)
 do {

@@ -39,7 +39,7 @@ def test_ac21_card_switch():
 
 def test_ac22_confirm_current_card_only():
     start = main.index("try Card.enroll(snapshot,")
-    assert main.index("guard let snapshot = lastCard") < start
+    assert main.index("guard let snapshot = card?.snapshot") < start
     confirm = main.index("guard panel.runModal() == .alertFirstButtonReturn", start)
     assert confirm < main.index("try Card.validateSnapshot(snapshot, at: first)", confirm) < main.index("try Profile.save(proposed)", start)
 
@@ -69,3 +69,16 @@ test_ac22_confirm_current_card_only()
 test_ac23_remove_initials_only_after_confirmation()
 test_ac24_optional_page_stamp()
 test_ac25_optional_tinted_preview()
+
+
+def test_ac26_preview_save_destination():
+    """AC-26: Preview duplicates cards inside the application container."""
+    creation = main[main.index("@objc func openCard()"):main.index("func checkCard()")]
+    assert "NSSavePanel()" in creation, "AC-26: choose a writable PDF before launching Preview"
+    assert creation.index("NSSavePanel()") < creation.index("Card.create(at:") < creation.index("NSWorkspace.shared.open(")
+    assert "Card.discard(" not in main, "AC-26: never remove the user's PDF"
+    assert "Gespeicherte Karte auswählen …" in guide
+    assert "NSOpenPanel()" in main[main.index("func importCard()"):main.index("func checkCard()")]
+
+
+test_ac26_preview_save_destination()

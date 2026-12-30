@@ -30,7 +30,7 @@ Königsblau processes your PDFs and signatures on this Mac. It does not upload d
 
 Once you confirm your signature, the app stores checksums and a small preview in the local keychain. If you confirm your initials, the app stores their checksums and image in the same profile. It only adds missing initials to PDF copies when you turn on the switch. You can remove your initials separately under Edit Signature Card. Use the trash button in the signature area to remove this profile. Your saved PDFs and signature in Apple Preview remain intact. Your ink preference is stored locally.
 
-The signature card is a temporary file. Königsblau tries to remove it when you finish or cancel setup. Copies may remain after a crash. If you save PDFs in a cloud folder, your provider may sync them.
+The completed signature card contains your signature or initials. You choose where to save it. The PDF remains there after you finish or cancel setup or delete your profile. Delete the card and any copies yourself when you no longer need them. If you save PDFs in a cloud folder, your provider may sync them.
 
 Updates
 Private test builds do not check for updates. In public builds, Sparkle can check once or regularly at your request. You can turn off automatic checks at any time in the app menu. PDF processing works without update checks.
