@@ -548,8 +548,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let close = alert.addButton(withTitle: L("Schließen"))
         alert.layout()
         alert.window.initialFirstResponder = close
-        text.setSelectedRange(NSRange(location: 0, length: 0))
-        text.scrollToBeginningOfDocument(nil)
+        // NSAlert selects its text view when the modal session begins.
+        // Reset the insertion point after focus has been assigned, keeping text copyable.
+        RunLoop.main.perform(inModes: [.modalPanel]) {
+            text.setSelectedRange(NSRange(location: 0, length: 0))
+            pane.contentView.scroll(to: .zero)
+            pane.reflectScrolledClipView(pane.contentView)
+        }
         alert.runModal()
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

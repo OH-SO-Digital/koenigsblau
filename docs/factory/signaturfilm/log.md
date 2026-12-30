@@ -43,3 +43,4 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Entscheidung | Die Karte nutzt die Ansicht bei der Erstellung und lässt das Unterschriftsfeld weiß. | Die vier Filmvarianten zeigen Testfenster und ein nachgestelltes Kamerabeispiel ohne private Daten. |
 | 2026-12-30 | PO | Entscheidung | GitHub-Beschreibung auf Englisch. | Beschreibung und Standard-README auf Englisch, deutsche Anleitung verlinkt. |
 | 2026-12-30 | Codex, Entwicklung | Antwort | AC-12 und AC-13 auf macOS mit de-AT, en-GB und fr geprüft. | Übersetzungen, Rückfallsprache, Karten mit weißem Feld, vier 54-Sekunden-Filme sowie beibehaltene Pause und Filmposition bestanden. |
+| 2026-12-30 | Codex, Entwicklung | Fund | AC-9. Der modale Dialog verschob den Anfang erst nach der Zuweisung des Fokus. | Mit dem vollständigen AppKit-Dialog reproduziert. Startposition vor der Korrektur 307 Punkte, danach 0 Punkte. |
