@@ -1,5 +1,6 @@
 import Foundation
 import PDFKit
+import AVFoundation
 
 // A geometric test path, generated without any handwriting or external PDF.
 func fixture(_ extra: String = "") -> Data {
@@ -43,9 +44,16 @@ let original = try Data(contentsOf:url)
 precondition(outputs.count == 3 && original == fixture())
 print("OK – digital signature guard, profile, colors, suffix, collisions, original")
 
-// AC-1. New users see camera instructions, existing signatures skip them.
-precondition(Film.route(existing:false) == Array(0...6))
-precondition(Film.route(existing:true) == [0,3,4,5,6])
+// AC-1. Local screencast without a microphone track.
+let movieURL = URL(fileURLWithPath: "../Resources/Anleitung.mp4")
+guard FileManager.default.fileExists(atPath: movieURL.path) else {
+    print("AC-1 missing Anleitung.mp4")
+    exit(1)
+}
+let movie = AVURLAsset(url: movieURL)
+let (playable, tracks, duration) = try await movie.load(.isPlayable, .tracks, .duration)
+precondition(playable && tracks.filter { $0.mediaType == .video }.count == 1)
+precondition(!tracks.contains { $0.mediaType == .audio } && duration.seconds > 49)
 let card = try Card.data()
 let instructions = PDFDocument(data:card)?.string ?? ""
 precondition(instructions.contains("„Unterschreiben“") && instructions.contains("„Markierungen“"))

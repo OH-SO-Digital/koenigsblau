@@ -25,16 +25,16 @@ for scale in [1,2] {
     func curve(_ x:CGFloat,_ y:CGFloat,_ a:CGFloat,_ b:CGFloat,_ c:CGFloat,_ d:CGFloat) {
         arrow.curve(to:.init(x:x,y:y),controlPoint1:.init(x:a,y:b),controlPoint2:.init(x:c,y:d))
     }
-    arrow.move(to:.init(x:254,y:175))
-    curve(355,258,265,225,309,258)
-    curve(462,185,406,258,445,231)
-    curve(468,220,463,196,465,211)
-    curve(463,170,470,202,468,185)
-    curve(458,168,462,167,460,166)
-    curve(417,198,444,179,431,189)
-    curve(453,181,427,196,444,187)
-    curve(353,251,436,226,399,251)
-    curve(254,175,309,251,270,222)
+    // Cubic approximation of a 110° arc, tapering at the start.
+    // The two nib cuts bisect toward the Finder folder at (560, 204).
+    arrow.move(to:.init(x:253,y:174))
+    curve(457,235,286,260,389,291)
+    curve(436,260,450,244,443,253)
+    curve(469,228,451,249,461,238)
+    curve(468,225,470,226,470,225)
+    curve(419,228,450,226,433,225)
+    curve(452,231,429,231,442,232)
+    curve(253,174,381,284,291,255)
     arrow.close()
     blue.setFill()
     arrow.fill()

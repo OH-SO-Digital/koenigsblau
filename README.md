@@ -16,7 +16,8 @@ Die Erkennung unterstützt nur die gelernte schwarze Vektorform aus Vorschau. Sc
 
 ## Film exportieren
 
-Der Film wird lokal mit AppKit gezeichnet. Er verwendet ausschließlich eine fiktive Form. Für die optionale MP4-Ausgabe mit installiertem FFmpeg und libx264 genügt bash scripts/film.sh. Der Film liegt anschließend in .build/film/Signaturkarte.mp4. Die App benötigt kein FFmpeg.
+Der lokale Screencast zeigt die Apple-Vorschau-App und Unterschrift Blau mit einer künstlichen Testform. Die Kameraauswahl wird erklärt, ohne ein Kamerabild aufzuzeichnen. Über „Kapitel“ lässt sich die Einrichtung überspringen. Mit `bash scripts/film.sh` kopierst du den eingebetteten Film nach `.build/film/Signaturkarte.mp4`.
+
 
 ## Lokaler Build
 
