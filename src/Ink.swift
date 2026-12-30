@@ -21,16 +21,16 @@ struct StoredProfile: Codable {
     var image:NSImage? {preview.flatMap { NSImage(data:$0) }}
     // Reuse the alpha of existing profiles without rewriting the user's Keychain item.
     func image(in ink: Ink) -> NSImage? {
-        Self.tinted(image, in: ink)
+        Self.tinted(image, with: ink.color)
     }
-    func initialsImage(in ink: Ink) -> NSImage? {
-        Self.tinted(initials.flatMap { NSImage(data: $0.preview) }, in: ink)
+    func initialsImage(in ink: Ink, active: Bool = true) -> NSImage? {
+        Self.tinted(initials.flatMap { NSImage(data: $0.preview) }, with: active ? ink.color : .gray)
     }
-    private static func tinted(_ image: NSImage?, in ink: Ink) -> NSImage? {
+    private static func tinted(_ image: NSImage?, with color: NSColor) -> NSImage? {
         guard let image else { return nil }
         return NSImage(size: image.size, flipped: false) { rect in
             image.draw(in: rect)
-            ink.color.setFill()
+            color.setFill()
             rect.fill(using: .sourceIn)
             return true
         }

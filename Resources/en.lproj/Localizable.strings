@@ -142,7 +142,7 @@
 "Kürzel entfernen" = "Remove initials";
 "Kürzel ergänzen oder ersetzen" = "Add or replace initials";
 "Keine Seite für ein Kürzel frei und keine passende Unterschrift gefunden." = "No page is available for initials and no matching signature was found.";
-"Fehlende Kürzel unten rechts ergänzen" = "Add missing initials at bottom right";
+"Kürzel ergänzen" = "Add initials";
 "Deine schwarze Unterschrift und dein Kürzel aus Apple Vorschau werden automatisch eingefärbt. Die Kopien enden auf %@.pdf." = "Königsblau automatically recolors your black signature and initials from Apple Preview. Copies end in %@.pdf.";
 "Auch unsignierte PDFs erhalten Kürzel. Auf Seiten mit deiner Unterschrift, deinem Kürzel oder einem erkannten Unterschriftenfeld kommt kein Kürzel hinzu. Prüfe besonders Scans." = "Even unsigned PDFs get initials. No initials are added to pages with your signature, initials or a recognized signature field. Check scans carefully.";
 "Der Schalter ergänzt ein Kürzel nur auf Seiten ohne deine Unterschrift, dein Kürzel oder ein erkanntes Unterschriftenfeld." = "Turn on the switch to add initials only on pages without your signature, initials or a recognized signature field.";

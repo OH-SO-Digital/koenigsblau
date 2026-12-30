@@ -60,7 +60,7 @@ def test_ac24_optional_page_stamp():
 
 def test_ac25_optional_tinted_preview():
     assert "Signaturkarte bearbeiten" in main
-    assert "initialsImage.image = profile?.initialsImage(in: ink)" in main
+    assert "initialsImage.image = profile?.initialsImage(in: ink, active: stampSwitch.state == .on)" in main
     assert "initialsImage.isHidden = !hasInitials" in main and "separator.isHidden = !hasInitials" in main
 
 
@@ -82,3 +82,15 @@ def test_ac27_one_automatic_card():
 
 
 test_ac27_one_automatic_card()
+
+
+def test_ac28_initials_control():
+    """AC-28: concise bilingual label and switch at the right of the drop area."""
+    assert 'L("Kürzel ergänzen")' in main, "AC-28: shorten the initials label"
+    for lang, label in (("de", "Kürzel ergänzen"), ("en", "Add initials")):
+        strings = src.parent / "Resources" / f"{lang}.lproj" / "Localizable.strings"
+        assert f'"Kürzel ergänzen" = "{label}";' in strings.read_text()
+    assert "stampRow.setViews([stampLabel, stampSwitch], in: .trailing)" in main
+
+
+test_ac28_initials_control()

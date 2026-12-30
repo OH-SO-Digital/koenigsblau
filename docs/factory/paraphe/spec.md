@@ -13,7 +13,8 @@ audience: tech
 - AC-22: Die Erkennung nutzt die sichtbare Lage auch nach Verschiebungen. Unvollständige, mehrdeutige und doppelte Formen werden abgewiesen.
 - AC-23: Ein lokales Profil speichert optional die zweite Form mit eigener Vorschau. Bestehende Profile bleiben lesbar. Entfernen des Kürzels erhält die Unterschrift.
 - AC-24: Jede bekannte Form wird separat erkannt, unabhängig von Reihenfolge, Seite und Eingabedatei. Fremde Formen bleiben unverändert. Auch Pfade in gemeinsamen Grafikzuständen bleiben erkennbar. Der separate, anfangs ausgeschaltete Schalter erlaubt zusätzlich genau einen Abdruck unten rechts pro Seite ohne gelernte Zeichen und ohne erkennbares Unterschriftenfeld. Bereits bearbeitete Seiten werden vor doppeltem Stempeln geschützt.
-- AC-25: Option, Bestätigung, Löschung und Hauptansicht zeigen den tatsächlichen Zustand. Beide Vorschauen folgen allen drei Farben.
+- AC-25: Option, Bestätigung, Löschung und Hauptansicht zeigen den tatsächlichen Zustand. Die Unterschrift und das aktive Kürzel folgen allen drei Farben.
+- AC-28: Im Hauptfenster steht „Kürzel ergänzen“ (englisch „Add initials“) mit dem Schalter unten rechts im Ablagefeld. Bei ausgeschaltetem Schalter bleibt das Kürzel auch bei einem Farbwechsel grau. Ohne gespeichertes Kürzel verschwinden Vorschau, Trennlinie und Schalter. Die PDF-Ausgabe bleibt unverändert.
 
 ## Grenzen und Messung
 

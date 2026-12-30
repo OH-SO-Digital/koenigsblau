@@ -32,7 +32,7 @@ Existing copies are preserved by numbering subsequent files. The app recognizes 
 
 ### Add missing initials
 
-Königsblau always recolors matching signatures and initials. With initials on file, turn on **Add missing initials at bottom right** to also place initials on eligible pages. This switch starts off. When enabled, it applies to every document in the batch, including unsigned ones.
+Königsblau always recolors matching signatures and initials. With initials on file, the **Add initials** switch at the bottom right starts off and your initials appear gray. Turn it on to preview them in the selected ink and add them to the bottom right of eligible pages. When enabled, it applies to every document in the batch, including unsigned ones.
 
 Pages with your signature, your initials or a recognized signature field do not receive a new stamp. A page already processed by this version is protected against repeated stamping. The app checks PDF signature widgets and common standalone labels such as “Signature” or “Unterschrift”. Scanned labels, plain lines and unusual wording may go undetected. Check the copies before sharing. The thumbnails identify newly stamped pages with **Initials added**.
 

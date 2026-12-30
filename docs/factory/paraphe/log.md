@@ -23,3 +23,5 @@ audience: tech
 | 2026-12-30 | PO | Entscheidung | Beim ersten Start Königsblau und anschließend die letzte gewählte Tinte. | Der vorhandene Schlüssel bleibt erhalten. Alle drei Auswahlwerte und der Rückfall wurden isoliert geprüft. |
 | 2026-12-30 | Entwicklung | Ergebnis | Build 48 erkennt aufeinanderfolgende schwarze Pfade und auch bereits gesetzte Kürzel nach Zusammenführung der Seiteninhalte. | Erweiterte Tests und AppKit-Lauf bestanden. |
 | 2026-12-30 | PO | Entscheidung | Das OH-SO-Projekt und den notarisierten Stand auf GitHub veröffentlichen. | Build 49 mit signiertem Sparkle-Kanal, manueller Suche und optionaler automatischer Prüfung in der App. |
+| 2026-12-30 | PO | AC-28 | Annahme aus der Hauptansicht. Beschriftung und Schalter gemeinsam rechts ausrichten, den Schalter ans rechte Ende setzen. | Das Grau betrifft nur die Vorschau des Kürzels. Vorhandene Zeichen in den PDFs folgen weiterhin der Tintenwahl. |
+| 2026-12-30 | Entwicklung | AC-28 | Build 52 mit kurzem Text und Schalter unten rechts. | Vorschau mit drei Tinten, Deutsch und Englisch, hell und dunkel geprüft. |

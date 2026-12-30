@@ -473,6 +473,27 @@ precondition(clean.initials==nil && clean.preview==signatureOnly.preview)
 let initialsPreview=Set(Ink.allCases.compactMap {savedDual.initialsImage(in:$0)?.tiffRepresentation})
 precondition(initialsPreview.count==3 && clean.initialsImage(in:.royal)==nil,"AC-25 preview follows ink")
 print("OK – AC-22 / AC-23 / AC-25 positional fields, off, duplicates, add, remove and color")
+
+func testAC28InactiveInitials() {
+    let gray = savedDual.initialsImage(in: .royal, active: false)!.tiffRepresentation!
+    for ink in Ink.allCases {
+        precondition(savedDual.initialsImage(in: ink, active: false)?.tiffRepresentation == gray)
+        precondition(savedDual.initialsImage(in: ink, active: true)?.tiffRepresentation != gray)
+        precondition(clean.initialsImage(in: ink, active: false) == nil)
+    }
+    let pixels = NSBitmapImageRep(data: gray)!
+    for y in 0..<pixels.pixelsHigh {
+        for x in 0..<pixels.pixelsWide {
+            guard let c = pixels.colorAt(x:x, y:y)?.usingColorSpace(.sRGB), c.alphaComponent > 0.95 else { continue }
+            precondition(abs(c.redComponent - c.greenComponent) < 0.02 && abs(c.greenComponent - c.blueComponent) < 0.02)
+            precondition((0.2...0.8).contains(c.redComponent))
+            return
+        }
+    }
+    fatalError("AC-28: inactive initials are blank")
+}
+testAC28InactiveInitials()
+print("OK – AC-28 inactive initials stay gray for all inks")
 let foreign=marked.replacingOccurrences(of:"5 38",with:"12 47")
 // AC-24. A signature inside a shared graphics state must not consume the surrounding operators.
 let grouped = marked.replacingOccurrences(of:"q /Cs1",with:"/Cs1").replacingOccurrences(of:"f Q",with:"f 0 sc")

@@ -162,7 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         previewRow.alignment = .centerY
         previewRow.spacing = 14
         for view in [previewImage,separator,initialsImage] { previewRow.addArrangedSubview(view) }
-        let stampTitle = L("Fehlende Kürzel unten rechts ergänzen")
+        let stampTitle = L("Kürzel ergänzen")
         stampSwitch.controlSize = .small
         stampSwitch.state = .off
         stampSwitch.target = self
@@ -172,14 +172,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stampLabel.font = .systemFont(ofSize:12)
         stampRow.spacing = 7
         stampRow.alignment = .centerY
-        stampRow.addArrangedSubview(stampSwitch)
-        stampRow.addArrangedSubview(stampLabel)
+        stampRow.setViews([stampLabel, stampSwitch], in: .trailing)
         let dropStack=NSStackView(views:[previewRow,dropTitle,dropHint,stampRow])
         dropStack.orientation = .vertical
         dropStack.spacing = 6
         dropStack.translatesAutoresizingMaskIntoConstraints = false
         drop.addSubview(dropStack)
         NSLayoutConstraint.activate([
+            stampRow.widthAnchor.constraint(equalTo: drop.widthAnchor, constant: -32),
             dropStack.centerXAnchor.constraint(equalTo: drop.centerXAnchor),
             dropStack.centerYAnchor.constraint(equalTo: drop.centerYAnchor)
         ])
@@ -392,7 +392,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func updateColor() {
         previewImage.image = profile?.image(in: ink)
-        initialsImage.image = profile?.initialsImage(in: ink)
+        initialsImage.image = profile?.initialsImage(in: ink, active: stampSwitch.state == .on)
         let hasInitials = initialsImage.image != nil
         initialsImage.isHidden = !hasInitials
         separator.isHidden = !hasInitials

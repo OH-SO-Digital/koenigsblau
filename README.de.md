@@ -23,7 +23,7 @@ Beim ersten Start ist Königsblau ausgewählt. Die App speichert die letzte Ausw
 
 ### Fehlende Kürzel ergänzen
 
-Vorhandene schwarze Zeichen von der Signaturkarte färbt Königsblau immer ein. Wer ein Kürzel hinterlegt hat, kann zusätzlich „Fehlende Kürzel unten rechts ergänzen“ einschalten. Der Schalter startet ausgeschaltet. Aktiviert gilt er auch für Dokumente ganz ohne Unterschrift und für jedes PDF im Stapel.
+Vorhandene schwarze Zeichen von der Signaturkarte färbt Königsblau immer ein. Der Schalter „Kürzel ergänzen“ unten rechts ist anfangs aus. Die Vorschau zeigt das hinterlegte Kürzel in Grau. Schaltest du die Funktion ein, erscheint es in der gewählten Tintenfarbe. Die Einstellung gilt für alle PDFs im Stapel, auch für Dokumente ohne Unterschrift.
 
 Königsblau ergänzt unten rechts pro Seite ein Kürzel, wenn weder deine Unterschrift noch dein Kürzel erkannt wurde und die Seite kein erkanntes Unterschriftenfeld hat. Bereits bearbeitete Seiten mit einer Markierung dieser Version bleiben frei von weiteren Abdrücken. Berücksichtigt werden PDF-Signaturfelder und typische einzelne Textzeilen wie „Unterschrift“ oder „Signature“. Gescannte Felder, reine Linien oder abweichende Beschriftungen können unentdeckt bleiben. Vor dem Teilen die Kopien prüfen. Die Vorschau der geänderten Seiten zeigt „Kürzel ergänzt“ für neu gesetzte Zeichen.
 

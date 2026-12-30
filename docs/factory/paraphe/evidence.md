@@ -38,3 +38,10 @@ Je Tinte 2 von 2 Zielvarianten korrekt eingefärbt, Kürzel alleine und beide Ze
 - AC-24. Vorhandene schwarze Zeichen werden auch bei ausgeschaltetem Schalter eingefärbt. Die Tests vergleichen die Positionen neuer Abdrücke bei 0, 90, 180 und 270 Grad und verschobenem sichtbarem Seitenbereich. Das Beispiel enthält geteilte Seiteninhalte, ein geerbtes Signaturfeld und fremde Formen. Mehrfach verwendete schwarze Pfade, gedruckte Unterschriftszeilen und zusammengeführte Inhaltsströme haben eigene Prüfungen.
 - AC-25. Ein isolierter AppKit-Lauf mit künstlichen Zeichen zeigt drei Seiten. Eine enthält ein neu gesetztes Kürzel, eine ein eingefärbtes Kürzel und eine eine eingefärbte Hauptunterschrift. Je zwei Sprachfassungen und Erscheinungsbilder geprüft.
 - Die lokale Testsuite für den privaten Build einschließlich der erweiterten Prüfungen bestand. Der getrennte Schlüsselbundtest lief mit Testeinträgen. Nur synthetische Beispiele und keine Nutzerdokumente oder persönlichen Signaturen in diesem Arbeitsstand.
+
+## AC-28 · Hauptfenster, Build 52
+
+- Rot auf Build 51. Der Test in tests/onboarding.py meldete die lange Beschriftung. Im AppKit-Test blieb das Kürzel bei ausgeschaltetem Schalter blau.
+- Grün nach der Änderung. Mit PUBLIC_UPDATES=1 liefen bash scripts/build.sh und bash scripts/test.sh erfolgreich. Der Pixeltest erkennt ein leeres Kürzel, farbige Striche im ausgeschalteten Zustand und Abweichungen beim Farbwechsel.
+- Im separaten AppKit-Test mit künstlichen Zeichen beide Sprachen und beide Erscheinungsbilder geprüft. Jeweils alle drei Tinten durchlaufen, erst ausgeschaltet, dann eingeschaltet und wieder ausgeschaltet. Die Unterschrift behielt die gewählte Tinte. Der Schalter stand ganz rechts neben dem kurzen Text. Der Hinweis zum Ablegen der PDFs blieb zentriert. Ohne Kürzel verschwanden die zugehörige Vorschau, der Trenner und der Schalter.
+- Die Tests für das Einfärben vorhandener Zeichen und das optionale Ergänzen fehlender Kürzel in PDFs blieben grün.
