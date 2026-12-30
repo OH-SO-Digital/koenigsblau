@@ -1,6 +1,6 @@
 # Königsblau
 
-[Deutsch](README.de.md) · [Legal notice and privacy](Resources/en.lproj/Impressum.txt) · [Apache 2.0](LICENSE)
+[**Download the latest DMG**](https://github.com/OH-SO-Digital/koenigsblau/releases/latest) · [Deutsch](README.de.md) · [Legal notice and privacy](Resources/en.lproj/Impressum.txt) · [Apache 2.0](LICENSE)
 
 Königsblau changes your saved Apple Preview signature from black to Royal Blue, Turquoise or Blue Black. Drop one or more signed PDFs on the app to create copies. If macOS requires permission, choose the output folder for the batch. All PDF processing stays on your Mac.
 

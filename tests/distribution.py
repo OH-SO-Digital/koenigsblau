@@ -53,6 +53,10 @@ for key in ["SURequireSignedFeed", "SUVerifyUpdateBeforeExtraction", "SURequireF
     assert info[key] is True, key
 for key in ["SUSendProfileInfo", "SUAllowsAutomaticUpdates", "SUAutomaticallyUpdate"]:
     assert info[key] is False, key
+# AC-10: public builds must use both sandboxed Sparkle helper services.
+for key in ("SUEnableInstallerLauncherService", "SUEnableDownloaderService"):
+    assert info.get(key, False) is (sys.argv[2] == "1"), f"AC-10: {key}"
+assert info["SUScheduledCheckInterval"] == 86400, "AC-10: check interval"
 if sys.argv[2] == "1":
     assert info["SUFeedURL"] == "https://github.com/OH-SO-Digital/koenigsblau/releases/latest/download/appcast.xml"
     assert "SUEnableAutomaticChecks" not in info  # Sparkle asks on second launch.

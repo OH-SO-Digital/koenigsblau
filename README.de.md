@@ -1,6 +1,6 @@
 # Königsblau
 
-[English](README.md)
+[**Aktuelles DMG herunterladen**](https://github.com/OH-SO-Digital/koenigsblau/releases/latest) · [English](README.md)
 
 Die App, das Signaturformular und der Anleitungsfilm folgen der macOS-Sprachwahl (Deutsch oder Englisch) und dem hellen oder dunklen Erscheinungsbild. Das Unterschriftsfeld der Karte bleibt weiß.
 

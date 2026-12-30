@@ -22,3 +22,4 @@ audience: tech
 | 2026-12-30 | Entwicklung | Fund | Ein schwarzer Pfad stand in einem gemeinsamen Grafikzustand. | Nur den Pfad samt Füllbefehl ersetzen. Tests mit synthetischem Inhalt. |
 | 2026-12-30 | PO | Entscheidung | Beim ersten Start Königsblau und anschließend die letzte gewählte Tinte. | Der vorhandene Schlüssel bleibt erhalten. Alle drei Auswahlwerte und der Rückfall wurden isoliert geprüft. |
 | 2026-12-30 | Entwicklung | Ergebnis | Build 48 erkennt aufeinanderfolgende schwarze Pfade und auch bereits gesetzte Kürzel nach Zusammenführung der Seiteninhalte. | Erweiterte Tests und AppKit-Lauf bestanden. |
+| 2026-12-30 | PO | Entscheidung | Das OH-SO-Projekt und den notarisierten Stand auf GitHub veröffentlichen. | Build 49 mit signiertem Sparkle-Kanal, manueller Suche und optionaler automatischer Prüfung in der App. |
