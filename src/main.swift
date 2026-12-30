@@ -3,7 +3,10 @@ import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow!
-    let status = NSTextField(labelWithString: "Bereit")
+    let stack = NSStackView()
+    let status = NSTextField(labelWithString: "")
+    let statusRow = NSStackView()
+    let scroll = NSScrollView()
     let log = NSTextView()
     let progress = NSProgressIndicator()
     let queue = OperationQueue()
@@ -32,7 +35,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let sheet=movieSheet {window.endSheet(sheet);movieSheet=nil}
     }
     func notifySetup(_ text:String) {
-        if profile==nil {setupState.message=text} else {log.string=text}
+        if profile==nil {setupState.message=text} else {
+            log.string=text
+            fitMainWindow()
+        }
     }
     var ink = Ink(rawValue:UserDefaults.standard.integer(forKey:"ink")) ?? .royal
     let picker=NSButton()
@@ -69,9 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         window.title = "Königsblau"
         window.isReleasedWhenClosed = false
-        window.center()
         window.contentView = root
-        let stack = NSStackView()
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
@@ -80,8 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 28),
             stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -28),
-            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 25),
-            stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -24)
+            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 25)
         ])
 
         let heading=headerTitle
@@ -154,17 +157,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guideButton.action = #selector(showGuide)
         let helpRow = NSStackView(views: [help, guideButton])
         helpRow.spacing = 4
-        stack.addArrangedSubview(helpRow)
+        let centeredHelp = NSStackView(views: [helpRow])
+        centeredHelp.orientation = .vertical
+        centeredHelp.alignment = .centerX
+        stack.addArrangedSubview(centeredHelp)
+        centeredHelp.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
 
         progress.style = .spinning
         progress.controlSize = .small
         progress.isDisplayedWhenStopped = false
         status.font = .systemFont(ofSize: 13, weight: .medium)
-        let statusRow = NSStackView(views: [progress, status])
+        statusRow.addArrangedSubview(progress)
+        statusRow.addArrangedSubview(status)
         statusRow.spacing = 8
         stack.addArrangedSubview(statusRow)
 
-        let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.borderType = .noBorder
         scroll.drawsBackground = false
@@ -181,7 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         scroll.documentView = log
         stack.addArrangedSubview(scroll)
         scroll.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 65).isActive = true
+        scroll.heightAnchor.constraint(equalToConstant: 65).isActive = true
 
         let foot = NSTextField(wrappingLabelWithString: "Nur die auf der Karte gelernte schwarze Unterschrift aus Apple Vorschau wird eingefärbt. Nutze dafür „Unterschreiben“. Andere Apps, Scans, Fotos und digital signierte PDFs werden nicht unterstützt.")
         foot.font = .systemFont(ofSize: 11)
@@ -190,6 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         foot.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         do {profile=try Profile.read()} catch {notifySetup(error.localizedDescription)}
         refresh()
+        window.center()
     }
     var cardURL:URL?
     var watch:Timer?
@@ -206,7 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification:Notification) {endCard()}
     @objc func stopCard() {
         guard !learning else {return}
-        endCard();setupState.message="";refresh();log.string=""
+        endCard();setupState.message="";refresh()
     }
     @objc func openCard() {
         guard !learning,profile?.image==nil else {return}
@@ -243,7 +251,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let content:NSView = profile==nil ? onboarding : root
         if window.contentView !== content {
             window.contentView=content
-            window.setContentSize(NSSize(width:620,height:profile==nil ? 486 : 490))
+            if profile == nil { window.setContentSize(NSSize(width:620,height:486)) }
         }
         guard profile != nil else {return}
         let thumbnail=profile?.image
@@ -256,8 +264,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         intro.stringValue="Unterschreibe dein PDF in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere mit ⌘S und ziehe das PDF hierher. Die farbige Kopie endet auf _sig_blue.pdf."
         dropTitle.stringValue="PDFs mit deiner Vorschau-Unterschrift hierher ziehen"
         dropHint.stringValue=thumbnail == nil ? "Version 2.2 speicherte nur Prüfsummen. Ergänze das Bild mit der Karte." : "Deine Unterschrift in Königsblau · Ausgabefarbe oben wählen"
-        status.stringValue=waiting ? "Warte auf die gespeicherte Signaturkarte …" : "Bereit"
+        status.stringValue=waiting ? "Warte auf die gespeicherte Signaturkarte …" : ""
+        log.string = ""
         updateColor()
+        fitMainWindow()
+    }
+
+    func fitMainWindow() {
+        guard window.contentView === root else { return }
+        statusRow.isHidden = status.stringValue.isEmpty
+        progress.isHidden = pending == 0
+        scroll.isHidden = log.string.isEmpty
+        root.layoutSubtreeIfNeeded()
+        // The stack is pinned at the top. Keep the lower margin as rows appear and disappear.
+        let height = ceil(root.bounds.maxY - stack.frame.minY) + 24
+        if root.bounds.height != height {
+            window.setContentSize(NSSize(width: root.bounds.width, height: height))
+        }
     }
     func updateColor() {
         let dark=window.effectiveAppearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua
@@ -307,6 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             status.stringValue="Löschen fehlgeschlagen"
             log.string=error.localizedDescription
+            fitMainWindow()
         }
     }
 
@@ -364,7 +388,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         }
                         try Profile.save(proposed)
                         self.endCard();self.profile=proposed;self.refresh()
-                        self.log.string=""
                     } catch {
                         NSApp.activate(ignoringOtherApps:true)
                         self.window.makeKeyAndOrderFront(nil)
@@ -387,6 +410,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for url in urls where seen.insert(url).inserted {
             pending+=1;resetButton.isEnabled=false;progress.startAnimation(nil)
             status.stringValue="Verarbeitung läuft …"
+            if pending == 1 { fitMainWindow() }
             queue.addOperation { [weak self] in
                 let result=Result {try autoreleasepool {try Document(url).convert(url,profile:profile.hashes,ink:color)}}
                 DispatchQueue.main.async {
@@ -402,13 +426,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         self.progress.stopAnimation(nil);self.resetButton.isEnabled=true
                         self.status.stringValue=self.savedCount == 0 ? "Keine Kopie erstellt" : self.savedCount == 1 ? "Eine PDF-Kopie gespeichert" : "\(self.savedCount) PDF-Kopien gespeichert"
                     }
+                    self.fitMainWindow()
+                    self.log.scrollToEndOfDocument(nil)
                 }
             }
         }
     }
     func append(_ text: String) {
         log.string += (log.string.isEmpty ? "" : "\n\n") + text
-        log.scrollToEndOfDocument(nil)
     }
     @objc func about() {
         let alert = NSAlert()

@@ -20,3 +20,8 @@ info = plistlib.loads((src / "Info.plist").read_bytes())
 assert info["CFBundleDisplayName"] == info["CFBundleName"] == "Königsblau"
 assert info["CFBundleExecutable"] == "Koenigsblau"
 assert 'window.title = "Königsblau"' in main
+
+# AC-4: Idle mode has no status caption. Processing and results still have one.
+assert '"Bereit"' not in main, "AC-4 – remove the idle caption"
+assert "Probleme?" in main and "Hier noch mal der Anleitungsfilm" in main
+assert "Verarbeitung läuft" in main and "Keine Kopie erstellt" in main

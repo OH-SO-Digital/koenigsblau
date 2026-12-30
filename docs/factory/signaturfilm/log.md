@@ -15,3 +15,7 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Entscheidung | Bei −25244 darf die App ausschließlich den Inhalt des zuvor ermittelten Eintrags ersetzen. Das Ergebnis wird erneut gelesen. | geändert |
 | 2026-12-30 | Codex, Entwicklung | Fund | Build 33 kann den leeren Restwert nicht lesen. | Für den erneuten Start Build 34 verwenden. |
 | 2026-12-30 | Codex, Entwicklung | Antwort | AC-3 mit synthetischen Daten geprüft. | Abbrechen, Löschen, Fehlerfälle, Neustart, erneute Einrichtung und Schutz eines zweiten Eintrags bestanden. |
+| 2026-12-30 | PO | Fund | Unter dem Unterschriftsfeld steht die Hilfe links und der kleine Hinweis zu weit unten. | Hilfe zentrieren, „Bereit“ entfernen und Abstand verkürzen. |
+| 2026-12-30 | Codex, Entwicklung | Fund | AC-4 im bisherigen Fenster gemessen. Die leere Protokollansicht belegte zusammen mit der Statuszeile Platz. | Zwischen der Hilfezeile und dem Hinweis lagen 144 Punkte. |
+| 2026-12-30 | Codex, Entwicklung | Entscheidung | Annahme aufgrund des gezeigten Ruhezustands. Ergebnisse und Fehlermeldungen bleiben bei Bedarf sichtbar. | geändert |
+| 2026-12-30 | Codex, Entwicklung | Antwort | AC-4 in AppKit mit künstlichem Profil geprüft. | Fensterinhalt 358 statt 490 Punkte hoch, Hinweis 12 Punkte unter der zentrierten Hilfe. |
