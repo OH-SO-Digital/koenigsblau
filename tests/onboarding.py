@@ -12,7 +12,7 @@ assert positions == sorted(positions)
 main = (src / "main.swift").read_text()
 assert "PDFs auswählen" not in main and "Im Finder zeigen" not in main
 assert main.index("stack.addArrangedSubview(drop)") < main.index("Probleme?")
-assert "drop.addSubview(resetButton)" in main and '"trash"' in main
+assert "drop.signatureBlock.addSubview(resetButton)" in main and '"trash"' in main
 
 # AC-3: Visible product name and executable must agree across builds.
 import plistlib
@@ -53,7 +53,7 @@ def test_ac23_remove_initials_only_after_confirmation():
 def test_ac24_optional_page_stamp():
     assert 'Text(caption)' in (src / "ResultPages.swift").read_text()
     assert "let stampSwitch = NSSwitch()" in main
-    assert "stampSwitch.state = .off" in main and "stampRow.isHidden = !hasInitials" in main
+    assert "stampSwitch.state = .off" in main and "drop.setInitials(visible: hasInitials" in main
     assert "let addInitials = stampSwitch.state == .on" in main
     assert "initials: profile.initials, addInitials: addInitials" in main
 
@@ -61,7 +61,7 @@ def test_ac24_optional_page_stamp():
 def test_ac25_optional_tinted_preview():
     assert "Signaturkarte bearbeiten" in main
     assert "initialsImage.image = profile?.initialsImage(in: ink, active: stampSwitch.state == .on)" in main
-    assert "initialsImage.isHidden = !hasInitials" in main and "separator.isHidden = !hasInitials" in main
+    assert "initialsBlock.isHidden = !visible" in (src / "DropView.swift").read_text()
 
 
 test_ac21_card_switch()
@@ -90,7 +90,15 @@ def test_ac28_initials_control():
     for lang, label in (("de", "Kürzel ergänzen"), ("en", "Add initials")):
         strings = src.parent / "Resources" / f"{lang}.lproj" / "Localizable.strings"
         assert f'"Kürzel ergänzen" = "{label}";' in strings.read_text()
-    assert "stampRow.setViews([stampLabel, stampSwitch], in: .trailing)" in main
+
+
+def test_ac30_separate_blocks():
+    """AC-30: both captions and the switch are centered within their own block."""
+    for control, area in (("dropTitle", "signatureBlock"), ("stampLabel", "initialsBlock"), ("stampSwitch", "initialsBlock")):
+        assert f"{control}.centerXAnchor.constraint(equalTo: drop.{area}.centerXAnchor)" in main
+    assert "resetButton.leadingAnchor.constraint(equalTo: drop.signatureBlock.leadingAnchor" in main
+    assert "stampSwitch.centerYAnchor.constraint(equalTo: resetButton.centerYAnchor)" in main
 
 
 test_ac28_initials_control()
+test_ac30_separate_blocks()

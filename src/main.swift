@@ -18,10 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let drop = DropView()
     let previewImage = SignaturePreview()
     let initialsImage = SignaturePreview()
-    let previewRow = NSStackView()
-    let separator = NSBox()
     let stampSwitch = NSSwitch()
-    let stampRow = NSStackView()
+    let stampLabel = NSTextField(labelWithString: L("Kürzel ergänzen"))
     let guideButton = NSButton()
     let setupState=SetupState()
     lazy var onboarding = NSHostingView(rootView: SetupView(state:setupState,
@@ -145,44 +143,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         drop.onDrop = { [weak self] in self?.enqueue($0) }
         stack.addArrangedSubview(drop)
         drop.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        drop.heightAnchor.constraint(equalToConstant: 135).isActive = true
-        dropTitle.font = .systemFont(ofSize:17,weight:.medium)
-        dropHint.font = .systemFont(ofSize:12)
+        drop.heightAnchor.constraint(equalToConstant: 142).isActive = true
+        dropTitle.font = .systemFont(ofSize: 16, weight: .medium)
+        dropHint.font = .systemFont(ofSize: 12)
         dropHint.textColor = .secondaryLabelColor
         previewImage.imageScaling = .scaleProportionallyUpOrDown
-        previewImage.widthAnchor.constraint(equalToConstant:240).isActive=true
-        previewImage.heightAnchor.constraint(equalToConstant:66).isActive=true
         initialsImage.imageScaling = .scaleProportionallyUpOrDown
-        initialsImage.widthAnchor.constraint(equalToConstant:102).isActive = true
-        initialsImage.heightAnchor.constraint(equalToConstant:66).isActive = true
-        separator.boxType = .separator
-        separator.widthAnchor.constraint(equalToConstant:1).isActive = true
-        separator.heightAnchor.constraint(equalToConstant:44).isActive = true
-        previewRow.orientation = .horizontal
-        previewRow.alignment = .centerY
-        previewRow.spacing = 14
-        for view in [previewImage,separator,initialsImage] { previewRow.addArrangedSubview(view) }
-        let stampTitle = L("Kürzel ergänzen")
+        stampLabel.font = .systemFont(ofSize: 14, weight: .medium)
         stampSwitch.controlSize = .small
         stampSwitch.state = .off
         stampSwitch.target = self
         stampSwitch.action = #selector(toggleStamp)
-        stampSwitch.setAccessibilityLabel(stampTitle)
-        let stampLabel = NSTextField(labelWithString:stampTitle)
-        stampLabel.font = .systemFont(ofSize:12)
-        stampRow.spacing = 7
-        stampRow.alignment = .centerY
-        stampRow.setViews([stampLabel, stampSwitch], in: .trailing)
-        let dropStack=NSStackView(views:[previewRow,dropTitle,dropHint,stampRow])
-        dropStack.orientation = .vertical
-        dropStack.spacing = 6
-        dropStack.translatesAutoresizingMaskIntoConstraints = false
-        drop.addSubview(dropStack)
-        NSLayoutConstraint.activate([
-            stampRow.widthAnchor.constraint(equalTo: drop.widthAnchor, constant: -32),
-            dropStack.centerXAnchor.constraint(equalTo: drop.centerXAnchor),
-            dropStack.centerYAnchor.constraint(equalTo: drop.centerYAnchor)
-        ])
+        stampSwitch.setAccessibilityLabel(stampLabel.stringValue)
 
         resetButton.image = NSImage(systemSymbolName: "trash", accessibilityDescription: nil)
         resetButton.imagePosition = .imageOnly
@@ -192,13 +164,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         resetButton.toolTip = L("Unterschrift löschen")
         resetButton.target = self
         resetButton.action = #selector(reset)
-        resetButton.translatesAutoresizingMaskIntoConstraints = false
-        drop.addSubview(resetButton)
+        for view in [previewImage, dropTitle, dropHint, resetButton, initialsImage, stampLabel, stampSwitch] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+        }
+        drop.signatureBlock.addSubview(previewImage)
+        drop.signatureBlock.addSubview(dropTitle)
+        drop.signatureBlock.addSubview(dropHint)
+        drop.signatureBlock.addSubview(resetButton)
+        drop.initialsBlock.addSubview(initialsImage)
+        drop.initialsBlock.addSubview(stampLabel)
+        drop.initialsBlock.addSubview(stampSwitch)
         NSLayoutConstraint.activate([
-            resetButton.topAnchor.constraint(equalTo: drop.topAnchor, constant: 6),
-            resetButton.trailingAnchor.constraint(equalTo: drop.trailingAnchor, constant: -6),
+            previewImage.centerXAnchor.constraint(equalTo: drop.signatureBlock.centerXAnchor),
+            previewImage.centerYAnchor.constraint(equalTo: drop.signatureBlock.topAnchor, constant: 41),
+            previewImage.widthAnchor.constraint(equalToConstant: 240),
+            previewImage.heightAnchor.constraint(equalToConstant: 66),
+            dropTitle.centerXAnchor.constraint(equalTo: drop.signatureBlock.centerXAnchor),
+            dropTitle.centerYAnchor.constraint(equalTo: drop.signatureBlock.bottomAnchor, constant: -51),
+            dropHint.centerXAnchor.constraint(equalTo: dropTitle.centerXAnchor),
+            dropHint.centerYAnchor.constraint(equalTo: resetButton.centerYAnchor),
+            resetButton.leadingAnchor.constraint(equalTo: drop.signatureBlock.leadingAnchor, constant: 7),
+            resetButton.centerYAnchor.constraint(equalTo: drop.signatureBlock.bottomAnchor, constant: -20),
             resetButton.widthAnchor.constraint(equalToConstant: 30),
-            resetButton.heightAnchor.constraint(equalToConstant: 30)
+            resetButton.heightAnchor.constraint(equalToConstant: 30),
+
+            initialsImage.centerXAnchor.constraint(equalTo: drop.initialsBlock.centerXAnchor),
+            initialsImage.centerYAnchor.constraint(equalTo: previewImage.centerYAnchor),
+            initialsImage.widthAnchor.constraint(equalToConstant: 102),
+            initialsImage.heightAnchor.constraint(equalToConstant: 58),
+            stampLabel.centerXAnchor.constraint(equalTo: drop.initialsBlock.centerXAnchor),
+            stampLabel.centerYAnchor.constraint(equalTo: dropTitle.centerYAnchor),
+            stampSwitch.centerXAnchor.constraint(equalTo: drop.initialsBlock.centerXAnchor),
+            stampSwitch.centerYAnchor.constraint(equalTo: resetButton.centerYAnchor)
         ])
 
         let help = NSTextField(labelWithString: L("Probleme?"))
@@ -361,7 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !configuring else {return}
         updateColor()
         let hasPreview = previewImage.image != nil
-        previewRow.isHidden = !hasPreview
+        previewImage.isHidden = !hasPreview
         cardRow.isHidden = hasPreview
         cardButton.isHidden = hasPreview
         cancelCard.isHidden = !waiting
@@ -394,11 +391,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         previewImage.image = profile?.image(in: ink)
         initialsImage.image = profile?.initialsImage(in: ink, active: stampSwitch.state == .on)
         let hasInitials = initialsImage.image != nil
-        initialsImage.isHidden = !hasInitials
-        separator.isHidden = !hasInitials
-        stampRow.isHidden = !hasInitials
-        dropHint.isHidden = hasInitials
         if !hasInitials { stampSwitch.state = .off }
+        drop.setInitials(visible: hasInitials, active: stampSwitch.state == .on)
+        stampLabel.textColor = stampSwitch.state == .on ? .labelColor : .secondaryLabelColor
+        dropHint.isHidden = hasInitials
         initialsImage.setAccessibilityLabel(L("Kürzel"))
         let label = L("Deine Unterschrift in %@", ink.title)
         previewImage.setAccessibilityLabel(label)

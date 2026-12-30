@@ -204,6 +204,23 @@ precondition(passivePreview.registeredDraggedTypes.isEmpty, "AC-29: the preview 
 precondition(field.registeredDraggedTypes.contains(.fileURL))
 print("OK – AC-29 only the field accepts drops")
 print("OK – PDF drop accepted, image rejected")
+// AC-30. A profile change must also restore the original full-width target.
+func testAC30DropPanels() {
+    let view = DropView(frame: NSRect(x: 0, y: 0, width: 564, height: 142))
+    for visible in [true, false, true] {
+        view.setInitials(visible: visible, active: false)
+        view.layoutSubtreeIfNeeded()
+        let left = view.signatureBlock.frame
+        let right = view.initialsBlock.frame
+        precondition(view.initialsBlock.isHidden == !visible)
+        precondition(left.minX == 2 && left.maxX == (visible ? right.minX - 10 : view.bounds.maxX - 2))
+        precondition(right.maxX == view.bounds.maxX - 2 && left.height == right.height)
+        precondition(view.subviews.allSatisfy { $0.registeredDraggedTypes.isEmpty })
+    }
+}
+testAC30DropPanels()
+print("OK – AC-30 two blocks, one drop target and full width without initials")
+
 // AC-17. The synthetic input carries both document properties and XMP.
 let tagged = dir.appendingPathComponent("Source.pdf")
 let xmp = "<x:xmpmeta xmlns:x='adobe:ns:meta/'>Synthetic-XMP</x:xmpmeta>"

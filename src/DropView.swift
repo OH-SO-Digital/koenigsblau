@@ -9,6 +9,19 @@ final class DropView: NSView {
         appearanceChanged?()
     }
 
+    // Both panels share this one drag destination, including the gap between them.
+    let signatureBlock = NSView()
+    let initialsBlock = NSView()
+    private var initialsActive = false
+    private lazy var split = signatureBlock.trailingAnchor.constraint(equalTo: initialsBlock.leadingAnchor, constant: -10)
+
+    func setInitials(visible: Bool, active: Bool) {
+        initialsBlock.isHidden = !visible
+        split.isActive = visible
+        initialsActive = active
+        needsDisplay = true
+    }
+
     private var highlighted = false {
         didSet { if highlighted != oldValue { needsDisplay = true } }
     }
@@ -16,6 +29,19 @@ final class DropView: NSView {
         super.init(frame: frame)
         registerForDraggedTypes([.fileURL])
         wantsLayer = true
+        for block in [signatureBlock, initialsBlock] {
+            block.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(block)
+            block.topAnchor.constraint(equalTo: topAnchor, constant: 2).isActive = true
+            block.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2).isActive = true
+        }
+        signatureBlock.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2).isActive = true
+        initialsBlock.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2).isActive = true
+        initialsBlock.widthAnchor.constraint(equalToConstant: 170).isActive = true
+        let fullWidth = signatureBlock.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2)
+        fullWidth.priority = .defaultHigh
+        fullWidth.isActive = true
+        initialsBlock.isHidden = true
     }
     required init?(coder: NSCoder) { fatalError() }
     private static func isPDF(_ url: URL) -> Bool {
@@ -50,11 +76,21 @@ final class DropView: NSView {
     }
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        let rect = bounds.insetBy(dx: 2, dy: 2)
-        NSColor.controlAccentColor.withAlphaComponent(highlighted ? 0.13 : 0.035).setFill()
+        drawBlock(signatureBlock.frame, active: true)
+        if !initialsBlock.isHidden {
+            drawBlock(initialsBlock.frame, active: initialsActive)
+        }
+    }
+
+    private func drawBlock(_ rect: NSRect, active: Bool) {
         let path = NSBezierPath(roundedRect: rect, xRadius: 16, yRadius: 16)
+        let gray = NSColor(srgbRed: 242/255, green: 243/255, blue: 245/255, alpha: 1)
+        let inactive = effectiveAppearance.usesDarkColors ? NSColor(white: 0.18, alpha: 1) : gray
+        let blue = NSColor.systemBlue
+        (active ? blue.withAlphaComponent(highlighted ? 0.13 : 0.035) : inactive).setFill()
         path.fill()
-        NSColor.controlAccentColor.withAlphaComponent(highlighted ? 0.9 : 0.3).setStroke()
+        let border = active ? blue.withAlphaComponent(0.3) : NSColor.separatorColor
+        (highlighted ? blue.withAlphaComponent(0.9) : border).setStroke()
         path.lineWidth = highlighted ? 2 : 1
         path.stroke()
     }
