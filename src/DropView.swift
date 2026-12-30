@@ -87,11 +87,12 @@ final class DropView: NSView {
         let gray = NSColor(srgbRed: 242/255, green: 243/255, blue: 245/255, alpha: 1)
         let inactive = effectiveAppearance.usesDarkColors ? NSColor(white: 0.18, alpha: 1) : gray
         let blue = NSColor.systemBlue
-        (active ? blue.withAlphaComponent(highlighted ? 0.13 : 0.035) : inactive).setFill()
+        let showHighlight = active && highlighted
+        (active ? blue.withAlphaComponent(showHighlight ? 0.13 : 0.035) : inactive).setFill()
         path.fill()
         let border = active ? blue.withAlphaComponent(0.3) : NSColor.separatorColor
-        (highlighted ? blue.withAlphaComponent(0.9) : border).setStroke()
-        path.lineWidth = highlighted ? 2 : 1
+        (showHighlight ? blue.withAlphaComponent(0.9) : border).setStroke()
+        path.lineWidth = showHighlight ? 2 : 1
         path.stroke()
     }
 }

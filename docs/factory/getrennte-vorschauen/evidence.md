@@ -12,3 +12,9 @@
 - Grün nach der Änderung. Mit PUBLIC_UPDATES=1 liefen bash scripts/build.sh und bash scripts/test.sh erfolgreich. Zwei künstliche Formen mit 2 und 23 Punkten Rand stehen auf derselben Grundlinie.
 - Das isolierte AppKit-Fenster zeigte in Deutsch und Englisch bei beiden Systemdarstellungen und allen drei Tintenfarben unter dem Kürzel nur den Schalter. Der zugängliche Name blieb erhalten. Im Bildvergleich lagen die unteren Tintenkanten bei 2× Auflösung höchstens einen Bildpixel auseinander. Ohne Kürzel füllt die linke Fläche die Breite wieder aus.
 - Beide Blöcke und der Zwischenraum nahmen Dateien an. Zwei simulierte Ablagen mit vier künstlichen PDFs erzeugten vier farbige Kopien und vier Seitenvorschauen. Die Originale blieben unverändert. Der Papierkorb oben links erlaubte im simulierten Profilspeicher sowohl Abbrechen als auch Löschen.
+
+# AC-32 · Königsblau 2.3, Build 56
+
+- Rot auf Build 55. testAC32DragBorders verglich die gezeichneten Kanten vor und während einer simulierten PDF-Ablage. Der Rahmen des ausgeschalteten Kürzels änderte sich.
+- Grün auf Build 56. Der Test prüft beide Schalterstellungen und die Rückkehr zum Ausgangszustand nach dem Verlassen der Fläche. Mit PUBLIC_UPDATES=1 liefen bash scripts/build.sh und bash scripts/test.sh erfolgreich.
+- Im AppKit-Fenster blieben alle vier Kanten des deaktivierten Feldes beim Ziehen im hellen und dunklen Modus pixelgleich. Nach dem Abklingen der Schalteranimation stimmte auch der gesamte inaktive Block überein. Aktiv wurden beide Rahmen hervorgehoben. Vier künstliche Eingabedateien ergaben vier Kopien und vier Seitenvorschauen bei unveränderten Originalen.

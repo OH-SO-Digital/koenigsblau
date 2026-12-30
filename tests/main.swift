@@ -241,6 +241,40 @@ let initialsMargin = inkBottomMargin(23, 20)
 precondition(abs(signatureMargin - initialsMargin) < 1 && signatureMargin > 0, "AC-31: visible ink baseline")
 print("OK – AC-31 shared ink baseline despite different transparent margins")
 
+// AC-32. Compare the rendered edges before and during a PDF drag.
+func testAC32DragBorders() {
+    let view = DropView(frame: NSRect(x: 0, y: 0, width: 564, height: 142))
+    let pasteboard = NSPasteboard.withUniqueName()
+    defer { pasteboard.releaseGlobally() }
+    precondition(pasteboard.writeObjects([url as NSURL]))
+    let info = TestDrag(pasteboard)
+    func edges() -> (signature: [NSColor], initials: [NSColor]) {
+        let image = NSImage(size: view.bounds.size, flipped: false) { rect in
+            view.draw(rect)
+            return true
+        }
+        let rep = NSBitmapImageRep(data: image.tiffRepresentation!)!
+        func edge(_ block: NSView) -> [NSColor] {
+            let x = Int(block.frame.minX * CGFloat(rep.pixelsWide) / view.bounds.width)
+            return (x-1...x+1).map { rep.colorAt(x: $0, y: rep.pixelsHigh / 2)! }
+        }
+        return (edge(view.signatureBlock), edge(view.initialsBlock))
+    }
+    for active in [false, true] {
+        view.setInitials(visible: true, active: active)
+        view.layoutSubtreeIfNeeded()
+        let idle = edges()
+        precondition(view.draggingEntered(info) == .copy)
+        let hover = edges()
+        precondition(idle.signature != hover.signature, "AC-32: missing signature highlight")
+        precondition((idle.initials != hover.initials) == active, "AC-32: only highlight enabled initials")
+        view.draggingExited(info)
+        precondition(edges() == idle, "AC-32: restore borders after drag exit")
+    }
+}
+testAC32DragBorders()
+print("OK – AC-32 PDF drag highlights active panels only")
+
 // AC-17. The synthetic input carries both document properties and XMP.
 let tagged = dir.appendingPathComponent("Source.pdf")
 let xmp = "<x:xmpmeta xmlns:x='adobe:ns:meta/'>Synthetic-XMP</x:xmpmeta>"
