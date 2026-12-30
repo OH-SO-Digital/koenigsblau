@@ -34,5 +34,5 @@ Dieses Repo läuft in der Agentic Software Factory von OH-SO. `/factory:init` ve
 - Werte für Zugänge kommen aus Umgebungsvariablen und dem Secret Manager. `.env`-Dateien und Schlüssel öffnet nur ein Mensch; braucht der Agent einen Wert, nennt er den Namen der Variable.
 - Vor jedem Commit läuft der Secret-Scan aus `.githooks/pre-commit`; ein Fund wird entfernt, nie umgangen.
 - Kundendaten bleiben in Kundensystemen: keine echten Daten in Artefakten, Logs, Testdaten oder Prompts, und Agents schreiben in keine Kundensysteme.
-- Vertraulichkeitsstufe dieses Repos: `intern`. Sie ändert sich nur per Pull Request mit Review durch CODEOWNERS.
+- Vertraulichkeitsstufe dieses Repos: `kunde`. Sie ändert sich nur per Pull Request mit Review durch CODEOWNERS.
 <!-- factory:end -->
