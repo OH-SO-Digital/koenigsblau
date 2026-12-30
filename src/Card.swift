@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import PDFKit
 
 enum Card {
     static let signatureField = CGRect(x: 22, y: 72, width: 254, height: 86)
@@ -163,44 +164,70 @@ enum Card {
         }
     }
 
-    // Preview edits PDFs in a user-selected location in place. It duplicates
-    // files in our private container before the first change.
-    static func create(at file: URL, darkMode: Bool = false, includeInitials: Bool = false,
-                       addingOnly: Bool = false) throws -> Session {
-        let blank = try data(darkMode: darkMode, includeInitials: includeInitials, addingOnly: addingOnly)
-        do {
-            try blank.write(to: file, options: .withoutOverwriting)
-        } catch CocoaError.fileWriteFileExists {
-            throw Problem(L("Diese Datei existiert schon. Wähle einen neuen Namen oder öffne die gespeicherte Karte."))
+    // Preview duplicates PDFs under ~/Library on first edit. Use the same
+    // private work file across launches, languages, installs and updates.
+    static let filename = "Signaturkarte.pdf"
+
+    static func create(darkMode: Bool = false, includeInitials: Bool = false,
+                       addingOnly: Bool = false, home: URL? = nil) throws -> Session {
+        let root: URL
+        if let home {
+            root = home
+        } else {
+            // In the sandbox NSHomeDirectory() is the app container.
+            guard let user = getpwuid(getuid()) else {
+                throw Problem(L("Die Signaturkarte konnte nicht erstellt werden."))
+            }
+            root = URL(fileURLWithPath: String(cString: user.pointee.pw_dir), isDirectory: true)
         }
-        return try Session(file)
+        let folder = root.appendingPathComponent(".koenigsblau", isDirectory: true)
+        let blank = try data(darkMode: darkMode, includeInitials: includeInitials, addingOnly: addingOnly)
+        return try Session(folder: folder, blank: blank)
     }
 
-    // Both new and imported cards belong to the user. Never delete them or
-    // persist an access bookmark. Keep the exact snapshot shown for confirmation.
     final class Session {
         let url: URL
-        private let scoped: Bool
+        private let directory: Int32
         private(set) var snapshot: Data
         private var pending: Data?
 
-        init(_ file: URL) throws {
-            guard file.isFileURL, file.pathExtension.lowercased() == "pdf" else {
-                throw Problem(L("Bitte eine PDF-Datei wählen."))
-            }
-            let access = file.startAccessingSecurityScopedResource()
+        fileprivate init(folder: URL, blank: Data) throws {
+            let failure = Problem(L("Die Signaturkarte konnte nicht erstellt werden."))
+            guard mkdir(folder.path, 0o700) == 0 || errno == EEXIST else { throw failure }
+            // Hold the directory lock, since Preview atomically replaces the PDF.
+            let fd = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard fd >= 0 else { throw failure }
             do {
-                snapshot = try Data(contentsOf: file)
+                var info = stat()
+                guard fstat(fd, &info) == 0, info.st_uid == getuid(),
+                      info.st_mode & 0o077 == 0 else { throw failure }
+                guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+                    throw Problem(L("Die Signaturkarte ist bereits in einem anderen Fenster geöffnet."))
+                }
+                let file = folder.appendingPathComponent(Card.filename)
+                // Only replace a stale Königsblau card left by an interrupted setup.
+                if fstatat(fd, Card.filename, &info, AT_SYMLINK_NOFOLLOW) == 0 {
+                    guard info.st_mode & S_IFMT == S_IFREG, info.st_uid == getuid(),
+                          info.st_nlink == 1, let pdf = PDFDocument(url: file),
+                          pdf.pageCount == 1, pdf.page(at: 0)?.string?.contains("KÖNIGSBLAU") == true,
+                          pdf.page(at: 0)?.bounds(for: .mediaBox) == CGRect(x:0,y:0,width:440,height:282)
+                    else { throw failure }
+                } else if errno != ENOENT { throw failure }
+                try blank.write(to: file, options: .atomic)
+                guard chmod(file.path, 0o600) == 0 else { throw failure }
+                directory = fd
+                url = file
+                snapshot = blank
             } catch {
-                if access { file.stopAccessingSecurityScopedResource() }
+                close(fd)
                 throw error
             }
-            url = file
-            scoped = access
         }
 
         deinit {
-            if scoped { url.stopAccessingSecurityScopedResource() }
+            // Only the managed file. Never remove the folder or any user PDFs.
+            _ = unlinkat(directory, Card.filename, 0)
+            close(directory)
         }
 
         func savedChanges() -> Bool {

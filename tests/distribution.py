@@ -37,12 +37,13 @@ assert b"Permission is hereby granted" in (resources / "Lizenzen/Sparkle-LICENSE
 assert "Impressum und Datenschutz" in (root / "src/main.swift").read_text()
 print("OK – AC-9 legal information, author and bundled licenses")
 
-# AC-18 and AC-19. Only user-authorized file access for a private build.
+# AC-18, AC-19 and AC-27. The automatic card is limited to one app-owned folder.
 entitlements = root / "src/App.entitlements"
 assert entitlements.is_file(), "AC-18: sandbox entitlements missing"
 assert plistlib.loads(entitlements.read_bytes()) == {
     "com.apple.security.app-sandbox": True,
     "com.apple.security.files.user-selected.read-write": True,
+    "com.apple.security.temporary-exception.files.home-relative-path.read-write": ["/.koenigsblau/"],
 }
 icon = root / "Resources/AppIcon.icns"
 assert icon.is_file() and icon.read_bytes() == (resources / icon.name).read_bytes(), "AC-19: release icon missing"

@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -26,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let guideButton = NSButton()
     let setupState=SetupState()
     lazy var onboarding = NSHostingView(rootView: SetupView(state:setupState,
-        open:{[weak self] in self?.openCard()}, choose:{[weak self] in self?.importCard()},
+        open:{[weak self] in self?.openCard()},
         cancel:{[weak self] in self?.stopCard()}))
     var movieSheet:NSWindow?
     @objc func showIntro() {
@@ -139,7 +138,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cardButton.bezelColor = .systemBlue
         cancelCard.title=L("Abbrechen");cancelCard.target=self;cancelCard.action=#selector(stopCard)
         cardRow.addArrangedSubview(cardButton)
-        cardRow.addArrangedSubview(NSButton(title:L("Gespeicherte Karte auswählen …"),target:self,action:#selector(importCard)))
         cardRow.addArrangedSubview(cancelCard)
         stack.addArrangedSubview(cardRow)
         drop.translatesAutoresizingMaskIntoConstraints = false
@@ -325,44 +323,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             guard let preview=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Preview") else {throw Problem(L("Apple Vorschau ist zum Einrichten erforderlich."))}
             if card == nil {
-                let panel = NSSavePanel()
-                panel.allowedContentTypes = [.pdf]
-                panel.nameFieldStringValue = L("Signaturkarte.pdf")
-                panel.message = L("Wähle einen privaten, lokalen Ordner. Die Karte bleibt dort, bis du sie selbst löschst.")
-                panel.prompt = L("Sichern und öffnen")
-                guard panel.runModal() == .OK, let file = panel.url else { return }
-                card = try Card.create(at: file, darkMode: window.effectiveAppearance.usesDarkColors,
+                card = try Card.create(darkMode: window.effectiveAppearance.usesDarkColors,
                                        includeInitials: setupState.includeInitials, addingOnly: setupState.editing)
             }
             guard let session = card else { return }
             refresh()
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.addsToRecentItems = false
-            NSWorkspace.shared.open([session.url],withApplicationAt:preview,configuration:configuration) { [weak self] _,error in
+            NSWorkspace.shared.open([session.url],withApplicationAt:preview,configuration:configuration) { [weak self, weak session] _,error in
                 DispatchQueue.main.async {
-                    guard let self, self.card === session else { return }
+                    guard let self, let session, self.card === session else { return }
                     if let error { self.endCard(); self.refresh(); self.notifySetup(error.localizedDescription); return }
                     self.watchCard()
                 }
             }
         } catch { endCard(); refresh(); notifySetup(error.localizedDescription) }
-    }
-
-    @objc func importCard() {
-        guard !learning, pending == 0, profile?.image == nil || setupState.editing,
-              !setupState.editing || setupState.includeInitials else { return }
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.pdf]
-        panel.allowsMultipleSelection = false
-        panel.message = L("Wähle die ausgefüllte Signaturkarte oder die in Vorschau gesicherte Kopie.")
-        guard panel.runModal() == .OK, let file = panel.url else { return }
-        do {
-            card = try Card.Session(file)
-            setupState.message = ""
-            refresh()
-            watchCard()
-            enqueue([file])
-        } catch { notifySetup(error.localizedDescription) }
     }
 
     private func watchCard() {

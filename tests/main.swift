@@ -37,9 +37,10 @@ if CommandLine.arguments.contains("--locale-test") {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let file = folder.appendingPathComponent(L("Signaturkarte.pdf"))
-        _ = try Card.create(at: file, darkMode: dark)
-        precondition(file.lastPathComponent == (english ? "Signature Card.pdf" : "Signaturkarte.pdf"))
+        let session = try Card.create(darkMode: dark, home: folder)
+        defer { withExtendedLifetime(session) {} }
+        let file = session.url
+        precondition(file.lastPathComponent == "Signaturkarte.pdf")
         let document = PDFDocument(url: file)!
         let page = document.page(at: 0)!
         precondition(page.string!.contains(english ? "Your signature card" : "Deine Signaturkarte"))
@@ -388,32 +389,55 @@ let shortCard=try sheet(initialBox,"Initials")
 let cardVersion=try Data(contentsOf:fullCard)
 let signatureOnly=try Card.enroll(cardVersion,includeInitials:false,existing:nil)
 
-// AC-26: Preview saves atomically. Only a stable original or an explicit copy is accepted.
-func testAC26CardSave() throws {
-    let destination = dir.appendingPathComponent("Card.pdf")
-    let copy = dir.appendingPathComponent("Signaturkarte Kopie.pdf")
-    do {
-        let session = try Card.create(at: destination)
-        precondition(!session.savedChanges())
-        try cardVersion.write(to: copy, options: .atomic)
-        precondition(!session.savedChanges(), "AC-26: unrelated files must not be watched")
-        let selected = try Card.Session(copy)
-        let saved = try Card.enroll(selected.snapshot, includeInitials: false, existing: nil)
-        precondition(saved.hashes == signatureOnly.hashes)
-        try Card.validateSnapshot(selected.snapshot, at: copy)
-        try cardVersion.write(to: destination, options: .atomic)
-        precondition(!session.savedChanges() && session.savedChanges() && !session.savedChanges())
-        precondition(session.snapshot == cardVersion)
+// AC-26 / AC-27: one location for all setup modes, including atomic Preview saves.
+func testAC27ManagedCard() throws {
+    let folder = dir.appendingPathComponent(".koenigsblau", isDirectory: true)
+    let destination = folder.appendingPathComponent("Signaturkarte.pdf")
+    let userCopy = dir.appendingPathComponent("Signaturkarte Kopie.pdf")
+    try cardVersion.write(to: userCopy)
+    for useInitials in [false, true] {
         do {
-            _ = try Card.create(at: destination)
-            fatalError("AC-26: existing card overwritten")
-        } catch is Problem {}
+            let session = try Card.create(includeInitials: useInitials, addingOnly: useInitials, home: dir)
+            defer { withExtendedLifetime(session) {} }
+            precondition(session.url == destination && !session.savedChanges())
+            let items = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            precondition(items == ["Signaturkarte.pdf"])
+            let attrs = try FileManager.default.attributesOfItem(atPath: destination.path)
+            precondition(attrs[.posixPermissions] as? Int == 0o600)
+            do {
+                _ = try Card.create(home: dir)
+                fatalError("AC-27: a second session must not replace the active card")
+            } catch is Problem {}
+            let data = try Data(contentsOf: useInitials ? shortCard : fullCard)
+            try data.write(to: destination, options: .atomic)
+            precondition(!session.savedChanges() && session.savedChanges() && !session.savedChanges())
+            let result = try Card.enroll(session.snapshot,includeInitials:useInitials,existing:useInitials ? signatureOnly : nil)
+            precondition(result.hashes == signatureOnly.hashes && (result.initials != nil) == useInitials)
+            try Card.validateSnapshot(data, at: destination)
+        }
+        precondition(!FileManager.default.fileExists(atPath: destination.path))
     }
-    try Card.validateSnapshot(cardVersion, at: destination)
-    try Card.validateSnapshot(cardVersion, at: copy)
-    print("OK – AC-26 direct save, explicit copy, no overwrite or cleanup of user files")
+    try Card.data().write(to: destination)
+    do {
+        let session = try Card.create(includeInitials: true,home: dir)
+        precondition(session.url == destination)
+    }
+    try Data("unrelated".utf8).write(to: destination)
+    do {
+        _ = try Card.create(home: dir)
+        fatalError("AC-27: unrelated file overwritten")
+    } catch is Problem {}
+    try Card.validateSnapshot(Data("unrelated".utf8), at: destination)
+    try FileManager.default.removeItem(at: destination)
+    try FileManager.default.createSymbolicLink(at: destination, withDestinationURL: userCopy)
+    do {
+        _ = try Card.create(home: dir)
+        fatalError("AC-27: link followed")
+    } catch is Problem {}
+    try Card.validateSnapshot(cardVersion,at: userCopy)
+    print("OK – AC-26 / AC-27 one automatic card, atomic save, initials, ownership, lock and cleanup")
 }
-try testAC26CardSave()
+try testAC27ManagedCard()
 let changedCard=try sheet(fullBox,"Resaved")
 try Data(contentsOf:bothCard).write(to:changedCard,options:.atomic)
 do {

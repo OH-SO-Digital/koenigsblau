@@ -30,7 +30,7 @@ Königsblau verarbeitet deine PDFs und Unterschriften auf diesem Mac. Die App l�
 
 Nach deiner Bestätigung speichert die App Vergleichswerte und ein kleines Bild der Unterschrift lokal im Schlüsselbund. Wenn du ein Kürzel bestätigst, speichert die App dessen Vergleichswerte und Bild im selben Profil. Nur bei eingeschaltetem Schalter setzt die App fehlende Kürzel in PDF-Kopien ein. Unter „Signaturkarte bearbeiten …“ kannst du das Kürzel einzeln entfernen. Der Papierkorb im Unterschriftsfeld löscht dieses Profil. Gespeicherte PDFs und die Unterschrift in Apple Vorschau bleiben erhalten. Die Tintenwahl liegt in den lokalen Einstellungen.
 
-Die ausgefüllte Signaturkarte enthält deine Unterschrift oder dein Kürzel. Du wählst den Speicherort. Die PDF bleibt auch nach dem Einrichten, Abbrechen oder Löschen des Profils erhalten. Lösche die Karte und etwaige Kopien selbst, wenn du sie nicht mehr benötigst. Speicherst du PDFs in einem Cloud-Ordner, kann dessen Anbieter die Dateien synchronisieren.
+Königsblau verwendet eine einzige lokale Arbeitsdatei unter ~/.koenigsblau/Signaturkarte.pdf. Sie enthält nach dem Sichern die eingesetzten Zeichen. Die App entfernt sie nach Abschluss, beim Abbruch oder beim regulären Beenden. Nach einem Absturz kann sie bis zur nächsten Einrichtung erhalten bleiben. Vorschau und macOS können eigene Versionen aufbewahren. Speicherst du PDFs in einem Cloud-Ordner, kann dessen Anbieter die Dateien synchronisieren.
 
 Updates
 Private Testversionen rufen keine Updates ab. In der öffentlichen Version sucht Sparkle auf deinen Wunsch einmalig oder regelmäßig nach Updates. Die automatische Suche kannst du im App-Menü jederzeit ausschalten. Für die PDF-Verarbeitung ist sie nicht erforderlich.

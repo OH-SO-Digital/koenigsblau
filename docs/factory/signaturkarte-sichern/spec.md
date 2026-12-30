@@ -1,3 +1,5 @@
 # Signaturkarte sichern
 
-AC-26: Die leere Karte an einem selbst gewählten Ort öffnen, ohne bestehende PDFs zu überschreiben. Änderungen an dieser Datei nach dem Sichern in Vorschau erkennen. Über einen Dateidialog auch umbenannte Karten und Kopien prüfen. Die Datei gehört dem Nutzer und bleibt bei Abbruch und nach der Einrichtung erhalten.
+AC-26: Nach ⌘S die stabil gespeicherte Datei prüfen und unmittelbar vor der Bestätigung abgleichen. Vom Nutzer früher angelegte PDFs bleiben unangetastet.
+
+AC-27: Eine einzige automatisch verwaltete Signaturkarte pro Benutzer unter ~/.koenigsblau/Signaturkarte.pdf, unabhängig von Sprache und Bearbeitungsmodus. Kein Speicherdialog und keine Dateiauswahl. Am Ende der Einrichtung die Arbeitsdatei entfernen.

@@ -30,7 +30,6 @@ private struct OpenCardStyle: ButtonStyle {
 struct SetupView: View {
     @ObservedObject var state: SetupState
     let open: () -> Void
-    let choose: () -> Void
     let cancel: () -> Void
 
     private func step<Content: View>(_ number: Int, _ title: LocalizedStringKey,
@@ -111,12 +110,9 @@ struct SetupView: View {
                 }
                 if !state.message.isEmpty {
                     Text(state.message).font(.callout).foregroundStyle(.primary)
-                }
-                if !state.editing || state.includeInitials {
-                    HStack(spacing: 8) {
-                        if state.waiting { Text("Als Kopie gesichert?").foregroundStyle(.secondary) }
-                        Button("Gespeicherte Karte auswählen …", action: choose).buttonStyle(.link)
-                    }.font(.callout)
+                } else if state.waiting {
+                    Text("Warte auf die gespeicherte Signaturkarte …")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 12)

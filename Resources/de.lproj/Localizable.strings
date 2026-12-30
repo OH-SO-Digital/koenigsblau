@@ -86,7 +86,6 @@
 "Noch keine Unterschrift? Wähle „Kamera“." = "Noch keine Unterschrift? Wähle „Kamera“.";
 "Richte die Schrift auf weißem Papier an der blauen Linie aus. Klicke auf „Fertig“." = "Richte die Schrift auf weißem Papier an der blauen Linie aus. Klicke auf „Fertig“.";
 "Sichere mit Befehlstaste + S. Bestätige die Form in der App „Königsblau“." = "Sichere mit Befehlstaste + S. Bestätige die Form in der App „Königsblau“.";
-"Signaturkarte.pdf" = "Signaturkarte.pdf";
 "Signaturkarte in Vorschau öffnen" = "Signaturkarte in Vorschau öffnen";
 "Unterschrift auswählen, einsetzen und bestätigen" = "Unterschrift auswählen, einsetzen und bestätigen";
 "Klicke in der Apple-Vorschau-App auf „Unterschreiben“ und wähle deine schwarze Unterschrift aus." = "Klicke in der Apple-Vorschau-App auf „Unterschreiben“ und wähle deine schwarze Unterschrift aus.";
@@ -150,9 +149,4 @@
 "Keine passende Unterschrift und kein passendes Kürzel gefunden." = "Keine passende Unterschrift und kein passendes Kürzel gefunden.";
 "Königsblau speichert beide Bilder und Prüfsummen im lokalen Schlüsselbund. Vorhandene Zeichen werden eingefärbt. Der Schalter ergänzt fehlende Kürzel." = "Königsblau speichert beide Bilder und Prüfsummen im lokalen Schlüsselbund. Vorhandene Zeichen werden eingefärbt. Der Schalter ergänzt fehlende Kürzel.";
 "Kürzel ergänzt" = "Kürzel ergänzt";
-"Als Kopie gesichert?" = "Als Kopie gesichert?";
-"Gespeicherte Karte auswählen …" = "Gespeicherte Karte auswählen …";
-"Wähle einen privaten, lokalen Ordner. Die Karte bleibt dort, bis du sie selbst löschst." = "Wähle einen privaten, lokalen Ordner. Die Karte bleibt dort, bis du sie selbst löschst.";
-"Sichern und öffnen" = "Sichern und öffnen";
-"Wähle die ausgefüllte Signaturkarte oder die in Vorschau gesicherte Kopie." = "Wähle die ausgefüllte Signaturkarte oder die in Vorschau gesicherte Kopie.";
-"Diese Datei existiert schon. Wähle einen neuen Namen oder öffne die gespeicherte Karte." = "Diese Datei existiert schon. Wähle einen neuen Namen oder öffne die gespeicherte Karte.";
+"Die Signaturkarte ist bereits in einem anderen Fenster geöffnet." = "Die Signaturkarte ist bereits in einem anderen Fenster geöffnet.";

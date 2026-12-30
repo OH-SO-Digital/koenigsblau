@@ -71,14 +71,14 @@ test_ac24_optional_page_stamp()
 test_ac25_optional_tinted_preview()
 
 
-def test_ac26_preview_save_destination():
-    """AC-26: Preview duplicates cards inside the application container."""
-    creation = main[main.index("@objc func openCard()"):main.index("func checkCard()")]
-    assert "NSSavePanel()" in creation, "AC-26: choose a writable PDF before launching Preview"
-    assert creation.index("NSSavePanel()") < creation.index("Card.create(at:") < creation.index("NSWorkspace.shared.open(")
-    assert "Card.discard(" not in main, "AC-26: never remove the user's PDF"
-    assert "Gespeicherte Karte auswählen …" in guide
-    assert "NSOpenPanel()" in main[main.index("func importCard()"):main.index("func checkCard()")]
+def test_ac27_one_automatic_card():
+    """AC-27: user never manages a file to enroll a signature or initials."""
+    opening = main[main.index("@objc func openCard()"):main.index("func checkCard()")]
+    assert "NSSavePanel" not in opening and "NSOpenPanel" not in opening, "AC-27: unexpected file dialog"
+    assert "Gespeicherte Karte auswählen" not in main + guide
+    assert "importCard" not in main and "Als Kopie gesichert?" not in guide
+    assert opening.index("if card == nil") < opening.index("Card.create(") < opening.index("NSWorkspace.shared.open([session.url]")
+    assert "configuration.addsToRecentItems = false" in opening
 
 
-test_ac26_preview_save_destination()
+test_ac27_one_automatic_card()
