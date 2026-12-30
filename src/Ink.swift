@@ -13,6 +13,16 @@ struct StoredProfile: Codable {
     let hashes:Set<Data>
     let preview:Data?
     var image:NSImage? {preview.flatMap { NSImage(data:$0) }}
+    // Reuse the alpha of existing profiles without rewriting the user's Keychain item.
+    func image(in ink: Ink) -> NSImage? {
+        guard let image else { return nil }
+        return NSImage(size: image.size, flipped: false) { rect in
+            image.draw(in: rect)
+            ink.color.setFill()
+            rect.fill(using: .sourceIn)
+            return true
+        }
+    }
     static func decode(_ data:Data) throws -> StoredProfile {
         let decoder=JSONDecoder()
         if let current=try? decoder.decode(Self.self,from:data) {return current}
@@ -143,7 +153,14 @@ enum Profile {
 enum Ink: Int, CaseIterable {
     case royal, ocean, midnight
     var title:String { ["Königsblau","Türkisblau","Blauschwarz"][rawValue] }
-    var rgb:[Double] { [[65,105,225],[0,119,157],[27,48,78]][rawValue].map{$0/255} }
+    var fileSuffix: String {
+        switch self {
+        case .royal: return "_sig_blue"
+        case .ocean: return "_sig_turquoise"
+        case .midnight: return "_sig_dark_blue"
+        }
+    }
+    var rgb:[Double] { [[65,105,225],[0,119,157],[39,64,97]][rawValue].map{$0/255} }
     var color:NSColor {NSColor(srgbRed:rgb[0],green:rgb[1],blue:rgb[2],alpha:1)}
 }
 struct Stroke {
@@ -276,9 +293,9 @@ final class Document {
             return count > 0 ? (index + 1, count) : nil
         }
         guard !pages.isEmpty else { throw Problem("Die geänderten Seiten konnten nicht zugeordnet werden.") }
+        let stem = url.deletingPathExtension().lastPathComponent + ink.fileSuffix
         for n in 1...9999 {
-            let stem=url.deletingPathExtension().lastPathComponent
-            let file=url.deletingLastPathComponent().appendingPathComponent(stem+"_sig_blue"+(n==1 ? "" : "_\(n)")+".pdf")
+            let file=url.deletingLastPathComponent().appendingPathComponent(stem+(n==1 ? "" : "_\(n)")+".pdf")
             do {
                 try data.write(to:file,options:.withoutOverwriting)
                 return pages.map { SavedPage(file:file, number:$0.0, total:after.pageCount, signatures:$0.1, ink:ink) }

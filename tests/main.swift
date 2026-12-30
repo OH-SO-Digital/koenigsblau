@@ -59,14 +59,30 @@ let doc = try Document(url)
 do { _ = try doc.convert(url,profile:[]); fatalError("unknown profile") }
 catch { precondition(error.localizedDescription.contains("Apple Vorschau")) }
 var outputs = Set<Data>()
-for (i,ink) in Ink.allCases.enumerated() {
+// AC-8. Each ink has its own English filename and collision counter.
+let expectedInks: [(Ink,String,[Int])] = [
+    (.royal, "blue", [65,105,225]),
+    (.ocean, "turquoise", [0,119,157]),
+    (.midnight, "dark_blue", [39,64,97])
+]
+for (ink,name,expectedRGB) in expectedInks {
     let saved = try doc.convert(url,profile:doc.strokes[0].hashes,ink:ink)
     precondition(saved.count == 1 && saved[0].ink == ink)
     let file = saved[0].file, count = saved[0].signatures
-    precondition(file.lastPathComponent == "Test_sig_blue" + (i == 0 ? "" : "_\(i+1)") + ".pdf" && count == 1)
+    guard file.lastPathComponent == "Test_sig_\(name).pdf", count == 1 else {
+        print("AC-8: expected Test_sig_\(name).pdf, got \(file.lastPathComponent)")
+        exit(8)
+    }
     let out = try Data(contentsOf:file)
     let parsed = InkPDF(data:out)
     precondition(parsed.problem.isEmpty && parsed.streams != doc.pdf.streams)
+    let content = String(decoding:parsed.streams[0],as:UTF8.self)
+    let expectedColor = expectedRGB.map {String(Double($0)/255)}.joined(separator:" ")
+    precondition(content.contains("q \(expectedColor) rg "), "AC-8 wrong PDF ink")
+    let duplicate = try doc.convert(url,profile:doc.strokes[0].hashes,ink:ink)
+    precondition(duplicate[0].file.lastPathComponent == "Test_sig_\(name)_2.pdf")
+    let unchanged = try Data(contentsOf:file)
+    precondition(unchanged == out)
     outputs.insert(parsed.streams[0])
 }
 let original = try Data(contentsOf:url)
@@ -173,6 +189,28 @@ let current = try StoredProfile(stroke)
 let restored = try StoredProfile.decode(JSONEncoder().encode(current))
 precondition(restored.hashes == legacy.hashes && restored.image != nil)
 print("OK – film, blank card, legacy and thumbnail profiles")
+
+// AC-8. An existing transparent profile can switch colors without a new enrollment.
+let storedPreview = restored.preview
+var previews = Set<Data>()
+var outlines = Set<Data>()
+for ink in Ink.allCases {
+    guard let bytes = restored.image(in: ink)?.tiffRepresentation,
+          let bitmap = NSBitmapImageRep(data: bytes) else { fatalError("AC-8 preview missing") }
+    var mask = Data()
+    for y in 0..<bitmap.pixelsHigh {
+        for x in 0..<bitmap.pixelsWide {
+            let alpha = bitmap.colorAt(x:x, y:y)?.alphaComponent ?? 0
+            mask.append(alpha > 0.5 ? 1 : 0)
+        }
+    }
+    precondition(mask.contains(0) && mask.contains(1))
+    outlines.insert(mask)
+    previews.insert(bytes)
+    precondition(legacy.image(in: ink) == nil)
+}
+precondition(previews.count == 3 && outlines.count == 1 && restored.preview == storedPreview)
+print("OK – AC-8 three inks, one transparent outline, original profile unchanged")
 
 // AC-3. Never access a real keychain in the deletion test.
 var removals = 0

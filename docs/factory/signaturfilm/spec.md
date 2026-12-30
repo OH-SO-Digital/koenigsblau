@@ -16,3 +16,5 @@ audience: tech
 
 - AC-6: Nach dem Speichern zeigt die App genau die geänderten Seiten der Kopien als Miniaturen mit Dateinamen und Seitenzahl. Bei mehreren Unterschriften pro Seite genügt eine Miniatur. Ein Klick vergrößert die gewählte Seite.
 - AC-7: Ein gemeinsamer Drop oder das Öffnen mehrerer PDFs verarbeitet jede Datei einmal. Nicht passende Dateien haben keine Vorschau und verhindern keine weiteren Kopien. Die Zusammenfassung nennt die Anzahl der erfolgreichen Dateien im Stapel.
+
+- AC-8: Die gewählte Tinte aktualisiert sofort die gespeicherte Unterschrift im Hauptfenster, ihre Beschriftung und die angekündigte Dateiendung. Blauschwarz ist leicht aufgehellt. Die Kopien erhalten je nach Farbe die englische Endung _sig_blue.pdf, _sig_turquoise.pdf oder _sig_dark_blue.pdf. Gleichnamige Kopien werden pro Farbe nummeriert. Die gespeicherte Vorlage und frühere Ausgaben bleiben unverändert.

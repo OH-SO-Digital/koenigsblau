@@ -121,7 +121,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dropHint.font = .systemFont(ofSize:12)
         dropHint.textColor = .secondaryLabelColor
         previewImage.imageScaling = .scaleProportionallyUpOrDown
-        previewImage.setAccessibilityLabel("Deine Unterschrift in Königsblau")
         previewImage.widthAnchor.constraint(equalToConstant:240).isActive=true
         previewImage.heightAnchor.constraint(equalToConstant:66).isActive=true
         let dropStack=NSStackView(views:[previewImage,dropTitle,dropHint])
@@ -262,19 +261,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if profile == nil { window.setContentSize(NSSize(width:620,height:486)) }
         }
         guard profile != nil else {return}
-        let thumbnail=profile?.image
-        previewImage.image=thumbnail;previewImage.isHidden=thumbnail==nil
-        cardRow.isHidden = thumbnail != nil
-        cardButton.isHidden=thumbnail != nil
+        updateColor()
+        let hasPreview = previewImage.image != nil
+        previewImage.isHidden = !hasPreview
+        cardRow.isHidden = hasPreview
+        cardButton.isHidden = hasPreview
         cancelCard.isHidden = !waiting
         cardButton.title=waiting ? "Signaturkarte öffnen" : "Vorschaubild ergänzen"
         headerTitle.stringValue="Deine Unterschrift. In"
-        intro.stringValue="Unterschreibe deine PDFs in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere sie mit ⌘S. Die farbigen Kopien enden auf _sig_blue.pdf."
         dropTitle.stringValue="Ein oder mehrere PDFs hierher ziehen"
-        dropHint.stringValue=thumbnail == nil ? "Version 2.2 speicherte nur Prüfsummen. Ergänze das Bild mit der Karte." : "Deine Unterschrift in Königsblau · Ausgabefarbe oben wählen"
         status.stringValue=waiting ? "Warte auf die gespeicherte Signaturkarte …" : ""
         log.string = ""
-        updateColor()
         fitMainWindow()
     }
 
@@ -292,6 +289,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
     func updateColor() {
+        previewImage.image = profile?.image(in: ink)
+        let label = "Deine Unterschrift in \(ink.title)"
+        previewImage.setAccessibilityLabel(label)
+        dropHint.stringValue = previewImage.image == nil
+            ? "Version 2.2 speicherte nur Prüfsummen. Ergänze das Bild mit der Karte."
+            : "\(label) · Ausgabefarbe oben wählen"
+        intro.stringValue = "Unterschreibe deine PDFs in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere sie mit ⌘S. Die Kopien enden auf \(ink.fileSuffix).pdf."
         let dark=window.effectiveAppearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua
         let color=dark ? ink.color.blended(withFraction:0.48,of:.white)! : ink.color
         picker.layer?.backgroundColor=color.withAlphaComponent(0.12).cgColor
@@ -313,7 +317,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc func setInk(_ sender:NSMenuItem) {
         ink=Ink(rawValue:sender.tag) ?? .royal
-        UserDefaults.standard.set(ink.rawValue,forKey:"ink");updateColor()
+        UserDefaults.standard.set(ink.rawValue,forKey:"ink")
+        updateColor()
+        fitMainWindow()
     }
     @objc func reset() {
         guard pending==0, !learning, profile != nil else {return}
@@ -378,7 +384,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             throw Problem(matches.isEmpty ? "Diese Form passt nicht zum Profil. Verwende dieselbe gespeicherte Unterschrift aus Vorschau." : "Bitte füge genau eine Unterschrift in die Karte ein und sichere erneut mit ⌘S.")
                         }
                         let proposed=try StoredProfile(candidate)
-                        guard let image=proposed.image else {throw Problem("Vorschaubild fehlt.")}
+                        guard let image=proposed.image(in: self.ink) else {throw Problem("Vorschaubild fehlt.")}
                         NSApp.activate(ignoringOtherApps:true)
                         self.window.makeKeyAndOrderFront(nil)
                         let panel=NSAlert()

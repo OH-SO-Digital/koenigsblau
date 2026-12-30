@@ -26,3 +26,7 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Entscheidung | Annahme aufgrund der gewünschten Eingabe mehrerer Dokumente. „Patch“ bedeutet hier Stapelverarbeitung. | wie empfohlen |
 | 2026-12-30 | Codex, Entwicklung | Fund | Das separate Prüfprogramm erwartete beim Start einen Pfad als Argument und beendete sich beim Start über den Finder. | Temporären Testordner vorgegeben, Start und Vergrößerung erfolgreich geprüft. |
 | 2026-12-30 | Codex, Entwicklung | Antwort | Mehrfachauswahl mit zwei gültigen Dateien und einer fehlerhaften Datei sowie mehrseitige Ausgabe und mehrere Treffer auf derselben Seite geprüft. | Zwei Kopien und drei Seitenvorschauen. Vergrößerung und Rückkehr zur Liste funktionieren. |
+| 2026-12-30 | PO | Fund | Beim Farbwechsel zeigten Vorschaubild und Dateiname weiterhin Königsblau. Blauschwarz war zu dunkel. | AC-8 ergänzt. |
+| 2026-12-30 | Codex, Entwicklung | Entscheidung | Englische Zusätze blue, turquoise und dark_blue. Blauschwarz auf #274061 aufgehellt. | geändert |
+| 2026-12-30 | Codex, Entwicklung | Fund | Build 37 nummerierte auch türkise Kopien mit dem Zusatz blue. | Im Regressionstest mit einer künstlichen Form reproduziert. |
+| 2026-12-30 | Codex, Entwicklung | Antwort | AC-8 mit drei Tinten und einem Wechsel während der Stapelverarbeitung geprüft. | Farbe in Vorschau und Menü stimmt überein. PDF-Farbe, Endung, Nummerierung und unveränderte Kontur bestätigt. |
