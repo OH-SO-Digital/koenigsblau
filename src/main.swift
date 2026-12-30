@@ -306,7 +306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             refresh()
         } catch {
             status.stringValue="Löschen fehlgeschlagen"
-            append(error.localizedDescription)
+            log.string=error.localizedDescription
         }
     }
 

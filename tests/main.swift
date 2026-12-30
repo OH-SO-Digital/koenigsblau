@@ -95,3 +95,15 @@ do {
     fatalError("Deletion error ignored")
 } catch {precondition(error.localizedDescription == "gesperrt")}
 print("OK – cancel, confirmed deletion and keychain failure")
+
+// AC-3. A successful API return must not hide a profile that is still present.
+do {
+    try Profile.checkDeletion(errSecSuccess, remaining: errSecSuccess)
+    fatalError("Remaining profile ignored")
+} catch { precondition(error.localizedDescription.contains("weiterhin")) }
+try Profile.checkDeletion(errSecSuccess, remaining: errSecItemNotFound)
+try Profile.checkDeletion(errSecItemNotFound, remaining: errSecItemNotFound)
+do {
+    try Profile.checkDeletion(errSecAuthFailed, remaining: errSecSuccess)
+    fatalError("Keychain denial ignored")
+} catch { precondition(error.localizedDescription.contains(String(errSecAuthFailed))) }

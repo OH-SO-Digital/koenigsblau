@@ -71,9 +71,38 @@ enum Profile {
         try remove()
         return true
     }
+    private static func keychainError(_ status: OSStatus) -> Problem {
+        let reason = SecCopyErrorMessageString(status, nil) as String? ?? "Zugriff fehlgeschlagen."
+        return Problem("Schlüsselbund (\(status)) · \(reason)")
+    }
+
+    static func checkDeletion(_ status: OSStatus, remaining: OSStatus) throws {
+        if remaining == errSecItemNotFound { return }
+        if status != errSecSuccess && status != errSecItemNotFound { throw keychainError(status) }
+        guard remaining == errSecSuccess else { throw keychainError(remaining) }
+        throw Problem("Das Profil ist weiterhin im Schlüsselbund vorhanden.")
+    }
+
     static func clear() throws {
-        let status=SecItemDelete(query as CFDictionary)
-        if status != errSecSuccess && status != errSecItemNotFound {throw Problem("Profil konnte nicht gelöscht werden.")}
+        try deleteItem(matching: query)
+    }
+
+    static func deleteItem(matching identity: [String: Any]) throws {
+        // Resolve the same local item as read(), then delete only that specific record.
+        var lookup = identity
+        lookup[kSecReturnPersistentRef as String] = true
+        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let found = SecItemCopyMatching(lookup as CFDictionary, &result)
+        if found == errSecItemNotFound { return }
+        guard found == errSecSuccess else { throw keychainError(found) }
+        guard let reference = result as? Data, !reference.isEmpty else {
+            throw Problem("Der Schlüsselbundeintrag konnte nicht eindeutig bestimmt werden.")
+        }
+        let item = [kSecValuePersistentRef as String: reference]
+        let status = SecItemDelete(item as CFDictionary)
+        let remaining = SecItemCopyMatching(lookup as CFDictionary, &result)
+        try checkDeletion(status, remaining: remaining)
     }
 }
 
