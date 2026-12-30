@@ -1,147 +1,91 @@
 import AppKit
 import SwiftUI
 
-private extension Color {
-    init(rgb:Int) {
-        self.init(.sRGB, red:Double(rgb >> 16)/255, green:Double((rgb >> 8) & 255)/255, blue:Double(rgb & 255)/255)
-    }
-    static let ink=Color(rgb:0x1d2530), muted=Color(rgb:0x5a687a), accent=Color(rgb:0x007aff)
-    static let stage=Color(rgb:0xe3edf8), hint=Color(rgb:0x94a3b8), step=Color(rgb:0x2563eb)
-}
-
-private let paper=LinearGradient(colors:[Color(rgb:0xf7fcff),Color(rgb:0xeef5fc)],startPoint:.top,endPoint:.bottom)
-
-private struct Mark: Shape {
-    func path(in rect:CGRect)->Path {
-        var path=Path()
-        path.move(to:.init(x:4,y:16.5))
-        for c:[CGFloat] in [[6.5,10.5,9.2,6.5,10.8,6.5],[12.2,6.5,9.8,14.5,11.4,15.2],
-                             [12.8,15.8,14.8,11.2,16.2,11.5],[17.4,11.8,16.8,14.8,18.4,14.8],
-                             [19.3,14.8,20.1,14,20.8,13.2]] {
-            path.addCurve(to:.init(x:c[4],y:c[5]),control1:.init(x:c[0],y:c[1]),control2:.init(x:c[2],y:c[3]))
-        }
-        return path
-    }
-}
-
 final class SetupState: ObservableObject {
-    @Published var waiting=false
-    @Published var message=""
-    @Published var playing=false
-    let preview=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Preview").map {
-        NSWorkspace.shared.icon(forFile:$0.path)
+    @Published var waiting = false
+    @Published var message = ""
+    @Published var playing = false
+    let preview = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Preview").map {
+        NSWorkspace.shared.icon(forFile: $0.path)
+    }
+}
+
+private struct OpenCardStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 20).frame(height: 38)
+            .background(Color(red: 0.02, green: 0.39, blue: 0.86), in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 
 struct SetupView: View {
-    @ObservedObject var state:SetupState
-    let open:()->Void
-    let cancel:()->Void
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var appeared=false
-    @State private var hover=false
-    @State private var overCard=false
+    @ObservedObject var state: SetupState
+    let open: () -> Void
+    let cancel: () -> Void
 
-    private var title: some View {
-        VStack(spacing:12) {
-            Mark().trim(from:0,to:appeared || reduce ? 1 : 0)
-                .stroke(.white,style:StrokeStyle(lineWidth:2,lineCap:.round,lineJoin:.round))
-                .frame(width:24,height:24).frame(width:42,height:42)
-                .background(Color(rgb:0x277bf6),in:RoundedRectangle(cornerRadius:10))
-                .shadow(color:Color(rgb:0x277bf6).opacity(0.25),radius:8,y:6)
-                .accessibilityHidden(true)
-            Text(state.waiting ? "Signaturkarte geöffnet" : "Unterschrift einrichten")
-                .font(.system(size:28,weight:.bold)).tracking(-0.84).padding(.top,2)
-            if state.message.isEmpty {
-                VStack(spacing:2) {
-                    Text(state.waiting ? "Setze deine Unterschrift in der Apple-Vorschau-App ein." : "Öffne die Signaturkarte in der Apple-Vorschau-App,")
-                    HStack(spacing:4) {
-                        Text(state.waiting ? "Sichere die Karte mit" : "setze deine Unterschrift ein und sichere mit")
-                        Text("⌘S").font(.system(size:13,weight:.semibold)).foregroundColor(.ink)
-                            .padding(.horizontal,6).frame(height:22).background(.white,in:RoundedRectangle(cornerRadius:5))
-                            .overlay(RoundedRectangle(cornerRadius:5).stroke(Color.ink.opacity(0.14)))
-                    }
-                }.font(.system(size:15)).foregroundColor(.muted)
-            } else {
-                Text(state.message).multilineTextAlignment(.center).font(.system(size:14)).foregroundColor(.muted)
-                    .frame(width:480,height:48)
+    private func step<Content: View>(_ number: Int, _ title: String,
+                                     @ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text(String(number))
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(.blue)
+                .frame(width: 30, height: 30)
+                .background(Color.blue.opacity(0.1), in: Circle())
+            VStack(alignment: .leading, spacing: 12) {
+                Text(title).font(.system(size: 18, weight: .semibold))
+                    .frame(minHeight: 30).accessibilityAddTraits(.isHeader)
+                content()
             }
         }
     }
 
-    private func step(_ number:Int,_ label:String)->some View {
-        HStack(spacing:6) {
-            Text(String(number)).font(.system(size:11,weight:.bold)).foregroundColor(.step)
-                .frame(width:18,height:18).background(.white,in:Circle())
-            Text(label).font(.system(size:12.5,weight:.medium)).foregroundColor(.muted)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Deine Signaturkarte").font(.system(size: 28, weight: .bold))
+                .padding(.bottom, 30)
+            step(1, "Signaturkarte in Vorschau öffnen") {
+                Button("Signaturkarte öffnen", action: open)
+                    .buttonStyle(OpenCardStyle())
+                    .keyboardShortcut(.defaultAction)
+            }
+            Divider().padding(.vertical, 24)
+            step(2, "Unterschrift auswählen, einsetzen und bestätigen") {
+                HStack(alignment: .top, spacing: 8) {
+                    if let icon = state.preview {
+                        Image(nsImage: icon).resizable().frame(width: 32, height: 32)
+                            .accessibilityHidden(true)
+                    }
+                    Text("Klicke in der Apple-Vorschau-App auf „Unterschreiben“ und wähle deine schwarze Unterschrift aus.")
+                }
+                Text("Ziehe sie ins blaue Feld und sichere die Karte mit **⌘S**. Bestätige sie dann in der App „Unterschrift Blau“.")
+                if state.message.isEmpty {
+                    if state.waiting {
+                        Text("Warte auf die gespeicherte Signaturkarte …")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text(state.message).font(.callout).foregroundStyle(.primary)
+                }
+            }
+            Spacer(minLength: 12)
+            HStack {
+                Button { state.playing = true } label: {
+                    Label("Anleitungsfilm ansehen", systemImage: "play.circle")
+                }.buttonStyle(.link)
+                Spacer()
+                if state.waiting {
+                    Button("Abbrechen", action: cancel).keyboardShortcut(.cancelAction)
+                }
+            }.frame(height: 30)
         }
-    }
-
-    private var stage:some View {
-        VStack(spacing:18) {
-            VStack(spacing:0) {
-                HStack(spacing:10) {
-                    Text("Signaturkarte.pdf").font(.system(size:11,weight:.medium))
-                    Spacer()
-                    Image(systemName:"pencil.tip.crop.circle")
-                    Image(systemName:"signature")
-                }.font(.system(size:12)).foregroundColor(Color(rgb:0x2f6fd6))
-                    .padding(.horizontal,12).frame(height:32).background(Color(rgb:0xdbe7f7))
-                VStack(alignment:.leading,spacing:10) {
-                    Text("Deine Signaturkarte").font(.system(size:13,weight:.bold))
-                    Text(state.waiting ? "Warte auf die gespeicherte Karte …" : "Noch keine Unterschrift")
-                        .font(.system(size:12,weight:.medium)).foregroundColor(.hint)
-                        .frame(maxWidth:.infinity).frame(height:76)
-                        .overlay(RoundedRectangle(cornerRadius:7).strokeBorder(Color(rgb:0x3b82f6),lineWidth:2))
-                }.padding(.horizontal,20).padding(.top,16).padding(.bottom,18)
-            }.frame(width:340).background(.white).clipShape(RoundedRectangle(cornerRadius:10))
-                .overlay(RoundedRectangle(cornerRadius:10).strokeBorder(Color(rgb:0x2f6fd6).opacity(0.12)))
-                .shadow(color:Color.ink.opacity(0.06),radius:12,y:8)
-                .overlay(alignment:.bottomTrailing) {
-                    if let icon=state.preview {
-                        Image(nsImage:icon).resizable().frame(width:62,height:62)
-                            .shadow(color:Color.ink.opacity(0.15),radius:10,y:5)
-                            .offset(x:20,y:overCard && !reduce ? 10 : 14)
-                            .accessibilityLabel("Apple Vorschau")
-                    }
-                }
-            HStack(spacing:10) {
-                step(1,"Öffnen")
-                Text("→")
-                step(2,"Unterschreiben")
-                Text("→")
-                step(3,"Mit ⌘S sichern")
-            }.font(.system(size:11)).foregroundColor(.hint)
-        }.padding(.top,24).padding(.bottom,22).frame(maxWidth:.infinity)
-            .background(Color.stage,in:RoundedRectangle(cornerRadius:16))
-            .onHover { overCard=$0 }.animation(.easeOut(duration:0.15),value:overCard)
-    }
-
-    var body:some View {
-        VStack(spacing:0) {
-            title
-            Spacer(minLength:6)
-            stage
-            Spacer(minLength:6)
-            Button(action:open) {
-                Text(state.waiting ? "Zurück zur Signaturkarte" : "Signaturkarte in Vorschau öffnen")
-                    .font(.system(size:15.5,weight:.medium)).foregroundColor(.white)
-                    .frame(maxWidth:.infinity).frame(height:48)
-                    .background(hover ? Color(rgb:0x0066d6) : Color.accent,in:Capsule())
-                    .shadow(color:Color.accent.opacity(0.24),radius:6,y:4)
-            }.keyboardShortcut(.defaultAction).onHover {hover=$0}
-            HStack(spacing:22) {
-                Button {state.playing=true} label:{
-                    HStack(spacing:6) {
-                        Image(systemName:"play.circle").font(.system(size:15))
-                        Text("Kurzen Anleitungsfilm ansehen")
-                    }
-                }
-                if state.waiting {Button("Abbrechen",action:cancel).keyboardShortcut(.cancelAction)}
-            }.font(.system(size:13.5,weight:.medium)).foregroundColor(.muted).frame(height:28).padding(.top,12)
-        }.padding(.horizontal,45).padding(.top,28).padding(.bottom,30)
-            .foregroundColor(.ink).background(paper).buttonStyle(.plain)
-            .onAppear {withAnimation(reduce ? nil : .easeOut(duration:0.65)){appeared=true}}
-            .sheet(isPresented:$state.playing) {MovieView {state.playing=false}}
+        .font(.system(size: 15)).lineSpacing(3)
+        .padding(.horizontal, 36).padding(.vertical, 28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(nsColor: .textBackgroundColor))
+        .sheet(isPresented: $state.playing) { MovieView { state.playing = false } }
     }
 }

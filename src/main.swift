@@ -1,54 +1,11 @@
 import SwiftUI
 import AppKit
-import UniformTypeIdentifiers
-
-final class DropView: NSView {
-    var onDrop: (([URL]) -> Void)?
-    private var highlighted = false
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        registerForDraggedTypes([.fileURL])
-        wantsLayer = true
-    }
-    required init?(coder: NSCoder) { fatalError() }
-    private func urls(_ sender: NSDraggingInfo) -> [URL] {
-        (sender.draggingPasteboard.readObjects(forClasses: [NSURL.self],
-          options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? [])
-          .filter { $0.pathExtension.lowercased() == "pdf" }
-    }
-    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        highlighted = !urls(sender).isEmpty
-        needsDisplay = true
-        return highlighted ? .copy : []
-    }
-    override func draggingExited(_ sender: NSDraggingInfo?) {
-        highlighted = false; needsDisplay = true
-    }
-    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        highlighted = false; needsDisplay = true
-        let files = urls(sender)
-        guard !files.isEmpty else { return false }
-        onDrop?(files)
-        return true
-    }
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        let rect = bounds.insetBy(dx: 2, dy: 2)
-        NSColor.controlAccentColor.withAlphaComponent(highlighted ? 0.13 : 0.035).setFill()
-        let path = NSBezierPath(roundedRect: rect, xRadius: 16, yRadius: 16)
-        path.fill()
-        NSColor.controlAccentColor.withAlphaComponent(highlighted ? 0.9 : 0.3).setStroke()
-        path.lineWidth = highlighted ? 2 : 1
-        path.stroke()
-    }
-}
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow!
     let status = NSTextField(labelWithString: "Bereit")
     let log = NSTextView()
     let progress = NSProgressIndicator()
-    let reveal = NSButton(title: "Im Finder zeigen", target: nil, action: nil)
     let queue = OperationQueue()
     var pending = 0
     var profile:StoredProfile?
@@ -82,10 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let intro=NSTextField(wrappingLabelWithString:"")
     let dropTitle=NSTextField(labelWithString:"")
     let dropHint=NSTextField(labelWithString:"")
-    let chooseButton=NSButton()
     let resetButton=NSButton()
     var learning=false
-    var outputs: [URL] = []
+    var savedCount = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setup()
@@ -107,14 +63,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(withTitle: "Unterschrift Blau beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
         menu.addItem(appMenuItem)
-        let fileItem = NSMenuItem()
-        let fileMenu = NSMenu(title: "Ablage")
-        fileMenu.addItem(withTitle: "PDFs auswählen …", action: #selector(choose), keyEquivalent: "o")
-        fileItem.submenu = fileMenu
-        menu.addItem(fileItem)
         NSApp.mainMenu = menu
 
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 610),
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 490),
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         window.title = "Unterschrift Blau"
         window.isReleasedWhenClosed = false
@@ -148,16 +99,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         intro.textColor = .secondaryLabelColor
         stack.addArrangedSubview(intro)
         intro.widthAnchor.constraint(equalTo:stack.widthAnchor).isActive=true
-        cardButton.title="Signaturkarte in Vorschau öffnen"
+        cardButton.title="Signaturkarte öffnen"
         cardButton.target=self;cardButton.action=#selector(openCard)
         cardButton.bezelStyle = .rounded;cardButton.controlSize = .large
         cardButton.bezelColor = .systemBlue
         cancelCard.title="Abbrechen";cancelCard.target=self;cancelCard.action=#selector(stopCard)
         cardRow.addArrangedSubview(cardButton);cardRow.addArrangedSubview(cancelCard)
-        guideButton.title="Anleitungsfilm ansehen"
-        guideButton.target=self;guideButton.action=#selector(showGuide)
-        guideButton.bezelStyle = .rounded
-        cardRow.addArrangedSubview(guideButton)
         stack.addArrangedSubview(cardRow)
         drop.translatesAutoresizingMaskIntoConstraints = false
         drop.onDrop = { [weak self] in self?.enqueue($0) }
@@ -181,15 +128,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             dropStack.centerYAnchor.constraint(equalTo: drop.centerYAnchor)
         ])
 
-        chooseButton.target=self; chooseButton.action=#selector(choose)
-        chooseButton.bezelStyle = .rounded
-        reveal.target = self; reveal.action = #selector(showOutputs)
-        reveal.bezelStyle = .rounded; reveal.isEnabled = false
-        resetButton.title="Unterschrift löschen …"
-        resetButton.target=self; resetButton.action=#selector(reset)
-        let buttons = NSStackView(views: [chooseButton, reveal, resetButton])
-        buttons.spacing = 8
-        stack.addArrangedSubview(buttons)
+        resetButton.image = NSImage(systemSymbolName: "trash", accessibilityDescription: nil)
+        resetButton.imagePosition = .imageOnly
+        resetButton.isBordered = false
+        resetButton.contentTintColor = .secondaryLabelColor
+        resetButton.setAccessibilityLabel("Unterschrift löschen")
+        resetButton.toolTip = "Unterschrift löschen"
+        resetButton.target = self
+        resetButton.action = #selector(reset)
+        resetButton.translatesAutoresizingMaskIntoConstraints = false
+        drop.addSubview(resetButton)
+        NSLayoutConstraint.activate([
+            resetButton.topAnchor.constraint(equalTo: drop.topAnchor, constant: 6),
+            resetButton.trailingAnchor.constraint(equalTo: drop.trailingAnchor, constant: -6),
+            resetButton.widthAnchor.constraint(equalToConstant: 30),
+            resetButton.heightAnchor.constraint(equalToConstant: 30)
+        ])
+
+        let help = NSTextField(labelWithString: "Probleme?")
+        help.textColor = .secondaryLabelColor
+        guideButton.title = "Hier noch mal der Anleitungsfilm"
+        guideButton.isBordered = false
+        guideButton.contentTintColor = .linkColor
+        guideButton.target = self
+        guideButton.action = #selector(showGuide)
+        let helpRow = NSStackView(views: [help, guideButton])
+        helpRow.spacing = 4
+        stack.addArrangedSubview(helpRow)
 
         progress.style = .spinning
         progress.controlSize = .small
@@ -278,15 +243,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let content:NSView = profile==nil ? onboarding : root
         if window.contentView !== content {
             window.contentView=content
-            window.setContentSize(NSSize(width:620,height:profile==nil ? 568 : 610))
+            window.setContentSize(NSSize(width:620,height:profile==nil ? 486 : 490))
         }
         guard profile != nil else {return}
         let thumbnail=profile?.image
         previewImage.image=thumbnail;previewImage.isHidden=thumbnail==nil
+        cardRow.isHidden = thumbnail != nil
         cardButton.isHidden=thumbnail != nil
         cancelCard.isHidden = !waiting
-        cardButton.title=waiting ? "Zurück zur Signaturkarte" : "Vorschaubild ergänzen"
-        chooseButton.title="PDFs auswählen …"
+        cardButton.title=waiting ? "Signaturkarte öffnen" : "Vorschaubild ergänzen"
         headerTitle.stringValue="Deine Unterschrift. In"
         intro.stringValue="Unterschreibe dein PDF in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere mit ⌘S und ziehe das PDF hierher. Die farbige Kopie endet auf _sig_blue.pdf."
         dropTitle.stringValue="PDFs mit deiner Vorschau-Unterschrift hierher ziehen"
@@ -336,25 +301,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             profile=nil
             previewImage.image=nil
             log.string=""
-            outputs=[]
-            reveal.isEnabled=false
+            savedCount=0
             setupState.message=""
             refresh()
         } catch {
             status.stringValue="Löschen fehlgeschlagen"
             append(error.localizedDescription)
-        }
-    }
-
-    @objc func choose() {
-        closeGuide()
-        guard profile != nil else {openCard();return}
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.pdf]
-        panel.allowsMultipleSelection = profile != nil
-        panel.canChooseDirectories = false
-        panel.beginSheetModal(for: window) { [weak self] response in
-            if response == .OK { self?.enqueue(panel.urls) }
         }
     }
 
@@ -397,7 +349,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         self.window.makeKeyAndOrderFront(nil)
                         let panel=NSAlert()
                         panel.messageText="Ist das deine Unterschrift?"
-                        panel.informativeText="Die App speichert Prüfsummen und dieses kleine Vorschaubild im lokalen Schlüsselbund. Das Bild ist im App-Fenster sichtbar. Mit „Unterschrift löschen“ löschst du beides."
+                        panel.informativeText="Die App speichert Prüfsummen und dieses kleine Vorschaubild im lokalen Schlüsselbund. Das Bild ist im App-Fenster sichtbar. Mit dem Papierkorb im blauen Feld löschst du beides."
                         let view=NSImageView(image:image)
                         view.frame=NSRect(x:0,y:0,width:320,height:88)
                         panel.accessoryView=view
@@ -412,7 +364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         }
                         try Profile.save(proposed)
                         self.endCard();self.profile=proposed;self.refresh()
-                        self.log.string="Eingerichtet. Setze jetzt dieselbe Unterschrift in Vorschau in dein erstes PDF ein."
+                        self.log.string=""
                     } catch {
                         NSApp.activate(ignoringOtherApps:true)
                         self.window.makeKeyAndOrderFront(nil)
@@ -429,7 +381,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         closeGuide()
-        if pending==0 {outputs=[];log.string="";reveal.isEnabled=false}
+        if pending==0 {savedCount=0;log.string=""}
         let color=ink
         var seen=Set<URL>()
         for url in urls where seen.insert(url).inserted {
@@ -442,13 +394,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.pending-=1
                     switch result {
                     case .success(let (file,count)):
-                        self.outputs.append(file); self.reveal.isEnabled=true
+                        self.savedCount += 1
                         self.append("✓ \(file.lastPathComponent) · \(color.title) · \(count == 1 ? "1 Unterschrift" : "\(count) Unterschriften")")
                     case .failure(let error):self.append("\(url.lastPathComponent) – \(error.localizedDescription)")
                     }
                     if self.pending==0 {
                         self.progress.stopAnimation(nil);self.resetButton.isEnabled=true
-                        self.status.stringValue=self.outputs.isEmpty ? "Keine Kopie erstellt" : "\(self.outputs.count) PDF-Kopie(n) gespeichert"
+                        self.status.stringValue=self.savedCount == 0 ? "Keine Kopie erstellt" : self.savedCount == 1 ? "Eine PDF-Kopie gespeichert" : "\(self.savedCount) PDF-Kopien gespeichert"
                     }
                 }
             }
@@ -457,9 +409,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func append(_ text: String) {
         log.string += (log.string.isEmpty ? "" : "\n\n") + text
         log.scrollToEndOfDocument(nil)
-    }
-    @objc func showOutputs() {
-        NSWorkspace.shared.activateFileViewerSelecting(outputs)
     }
     @objc func about() {
         let alert = NSAlert()

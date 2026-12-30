@@ -1,0 +1,15 @@
+"""AC-1: Keep the primary action between opening and signing instructions."""
+from pathlib import Path
+
+src = Path(__file__).resolve().parents[1] / "src"
+guide = (src / "Guide.swift").read_text()
+assert "Zurück zur Signaturkarte" not in guide + (src / "main.swift").read_text()
+labels = ["Signaturkarte in Vorschau öffnen", 'Button("Signaturkarte öffnen"', "Unterschrift auswählen, einsetzen und bestätigen"]
+positions = [guide.index(label) for label in labels]
+assert positions == sorted(positions)
+
+# AC-2: The drop target contains the trash button and precedes film help.
+main = (src / "main.swift").read_text()
+assert "PDFs auswählen" not in main and "Im Finder zeigen" not in main
+assert main.index("stack.addArrangedSubview(drop)") < main.index("Probleme?")
+assert "drop.addSubview(resetButton)" in main and '"trash"' in main

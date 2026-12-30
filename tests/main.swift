@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import PDFKit
 import AVFoundation
 
@@ -28,6 +29,18 @@ try fixture("/ByteRange [0 10 20 30]").write(to:url)
 do { _ = try Document(url); fatalError("ByteRange accepted") }
 catch { precondition(error.localizedDescription.contains("digital signiert")) }
 try fixture().write(to:url)
+// AC-2. Use a private pasteboard so the user's clipboard stays untouched.
+let board = NSPasteboard.withUniqueName()
+let field = DropView()
+var dropped = [URL]()
+field.onDrop = { dropped.append(contentsOf: $0) }
+precondition(board.writeObjects([dir.appendingPathComponent("Test.png") as NSURL]))
+precondition(!field.acceptPDFs(from: board) && dropped.isEmpty)
+board.clearContents()
+precondition(board.writeObjects([url as NSURL]))
+precondition(field.acceptPDFs(from: board) && dropped == [url])
+board.releaseGlobally()
+print("OK – PDF drop accepted, image rejected")
 let doc = try Document(url)
 do { _ = try doc.convert(url,profile:[]); fatalError("unknown profile") }
 catch { precondition(error.localizedDescription.contains("Apple Vorschau")) }
