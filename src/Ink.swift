@@ -223,6 +223,18 @@ struct Stroke {
     }
 }
 
+struct SavedPage: Hashable, Identifiable {
+    let file: URL
+    let number, total, signatures: Int
+    let ink: Ink
+    var id: Self { self }
+
+    func thumbnail(size: CGFloat) -> NSImage? {
+        guard let doc = PDFDocument(url: file), let page = doc.page(at: number-1) else { return nil }
+        return page.thumbnail(of: NSSize(width: size, height: size), for: .cropBox)
+    }
+}
+
 final class Document {
     let pdf:InkPDF, input:Data
     var strokes=[Stroke]()
@@ -242,7 +254,7 @@ final class Document {
         }
         if strokes.isEmpty {throw Problem("Keine passende Unterschrift gefunden. Füge in Apple Vorschau eine schwarze Unterschrift über „Unterschreiben“ ein und sichere das PDF mit ⌘S.")}
     }
-    func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal) throws -> (URL,Int) {
+    func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal) throws -> [SavedPage] {
         let hits=strokes.filter { $0.matches(profile) }
         if hits.isEmpty {throw Problem("Verwende genau die schwarze Unterschrift aus Apple Vorschau, die du auf der Signaturkarte benutzt hast.")}
         var changes=[NSNumber:Data]()
@@ -258,10 +270,19 @@ final class Document {
             guard let a=before.page(at:i),let b=after.page(at:i),a.string==b.string,
                   a.bounds(for:.mediaBox).equalToApprox(b.bounds(for:.mediaBox)),a.rotation==b.rotation else {throw Problem("Text oder Seitenformat weicht ab.")}
         }
+        let counts = Dictionary(grouping: hits, by: \.index).mapValues(\.count)
+        let pages = pdf.pageStreams.enumerated().compactMap { index, streams -> (Int, Int)? in
+            let count = streams.reduce(0) { $0 + counts[$1.intValue, default: 0] }
+            return count > 0 ? (index + 1, count) : nil
+        }
+        guard !pages.isEmpty else { throw Problem("Die geänderten Seiten konnten nicht zugeordnet werden.") }
         for n in 1...9999 {
             let stem=url.deletingPathExtension().lastPathComponent
             let file=url.deletingLastPathComponent().appendingPathComponent(stem+"_sig_blue"+(n==1 ? "" : "_\(n)")+".pdf")
-            do {try data.write(to:file,options:.withoutOverwriting);return (file,hits.count)}
+            do {
+                try data.write(to:file,options:.withoutOverwriting)
+                return pages.map { SavedPage(file:file, number:$0.0, total:after.pageCount, signatures:$0.1, ink:ink) }
+            }
             catch CocoaError.fileWriteFileExists {continue}
         }
         throw Problem("Kein freier Dateiname gefunden.")

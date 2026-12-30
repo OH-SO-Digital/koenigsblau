@@ -13,13 +13,17 @@ func fixture(_ extra: String = "", page: String = "", parent: String = "",
         "<< /Type /Page \(page) /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /ColorSpace << /Cs1 /DeviceGray >> >> /Contents 4 0 R >>",
         "<< /Length \(path.utf8.count) >>\nstream\n\(path)endstream"
     ]
+    return makePDF(objects)
+}
+
+func makePDF(_ objects:[String]) -> Data {
     var pdf = "%PDF-1.4\n"
-    var table = "xref\n0 5\n0000000000 65535 f \n"
+    var table = "xref\n0 \(objects.count+1)\n0000000000 65535 f \n"
     for (index,obj) in objects.enumerated() {
         table += String(format:"%010d 00000 n \n",pdf.utf8.count)
         pdf += "\(index+1) 0 obj\n\(obj)\nendobj\n"
     }
-    return Data((pdf + table + "trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n\(pdf.utf8.count)\n%%EOF\n").utf8)
+    return Data((pdf + table + "trailer\n<< /Size \(objects.count+1) /Root 1 0 R >>\nstartxref\n\(pdf.utf8.count)\n%%EOF\n").utf8)
 }
 
 let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -40,6 +44,15 @@ precondition(!field.acceptPDFs(from: board) && dropped.isEmpty)
 board.clearContents()
 precondition(board.writeObjects([url as NSURL]))
 precondition(field.acceptPDFs(from: board) && dropped == [url])
+// AC-7. A single Finder drag can contain multiple PDF files and non-PDF items.
+let multi = dir.appendingPathComponent("Mehrere.PDF")
+let invalid = dir.appendingPathComponent("Leer.pdf")
+try Data("%PDF-1.4".utf8).write(to:invalid)
+board.clearContents()
+dropped = []
+precondition(board.writeObjects([url as NSURL, invalid as NSURL, dir.appendingPathComponent("Foto.jpg") as NSURL, multi as NSURL]))
+precondition(field.acceptPDFs(from:board) && dropped == [url,invalid,multi])
+print("OK – AC-7 multi-file drop preserves order and filters images")
 board.releaseGlobally()
 print("OK – PDF drop accepted, image rejected")
 let doc = try Document(url)
@@ -47,7 +60,9 @@ do { _ = try doc.convert(url,profile:[]); fatalError("unknown profile") }
 catch { precondition(error.localizedDescription.contains("Apple Vorschau")) }
 var outputs = Set<Data>()
 for (i,ink) in Ink.allCases.enumerated() {
-    let (file,count) = try doc.convert(url,profile:doc.strokes[0].hashes,ink:ink)
+    let saved = try doc.convert(url,profile:doc.strokes[0].hashes,ink:ink)
+    precondition(saved.count == 1 && saved[0].ink == ink)
+    let file = saved[0].file, count = saved[0].signatures
     precondition(file.lastPathComponent == "Test_sig_blue" + (i == 0 ? "" : "_\(i+1)") + ".pdf" && count == 1)
     let out = try Data(contentsOf:file)
     let parsed = InkPDF(data:out)
@@ -72,7 +87,8 @@ for (page, parent, shape) in [
     let source = fixture(page:page, parent:parent, shape:shape)
     try source.write(to:rotatedURL)
     do {
-        let (output, n) = try Document(rotatedURL).convert(rotatedURL, profile:learned)
+        let pages = try Document(rotatedURL).convert(rotatedURL, profile:learned)
+        let output = pages[0].file, n = pages[0].signatures
         let colored = InkPDF(data:try Data(contentsOf:output))
         let bytes = try Data(contentsOf:rotatedURL)
         precondition(n == 1 && bytes == source)
@@ -92,6 +108,44 @@ for (page, shape) in [("", sideways), ("/Rotate 270", sideways.replacingOccurren
     precondition(!FileManager.default.fileExists(atPath:dir.appendingPathComponent("Unrelated_sig_blue.pdf").path))
 }
 print("OK – AC-5 rotated pages, inherited rotation, original path and unrelated signature")
+
+// AC-6. Page 1 contains two matching streams. Page 3 reuses one of them.
+// Neither page 2 nor the unrelated drawing on it may get a thumbnail.
+func stream(_ text:String) -> String {
+    "<< /Length \(text.utf8.count) >>\nstream\n\(text)endstream"
+}
+let marked = String(decoding:doc.pdf.streams[0],as:UTF8.self)
+let pageHeader = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /ColorSpace << /Cs1 /DeviceGray >> >> /Contents "
+try makePDF([
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Count 3 /Kids [3 0 R 4 0 R 5 0 R] >>",
+    pageHeader + "[6 0 R 7 0 R] >>", pageHeader + "8 0 R >>", pageHeader + "6 0 R /Rotate 90 >>",
+    stream(marked), stream("q 1 0 0 1 100 0 cm\n" + marked + "Q\n"), stream("0 g 10 10 20 20 re f\n")
+]).write(to:multi)
+let batch = dropped.map { input in Result {try Document(input).convert(input,profile:learned)} }
+guard case .success = batch[0], case .failure = batch[1], case .success = batch[2] else {
+    for item in batch {
+        if case .failure(let error) = item { print("AC-7 failure",error.localizedDescription) }
+        else { print("AC-7 success") }
+    }
+    exit(7)
+}
+let changed = try batch[2].get()
+precondition(changed.map(\.number) == [1,3] && changed.map(\.signatures) == [2,1])
+precondition(changed.allSatisfy { $0.total == 3 && $0.file.lastPathComponent == "Mehrere_sig_blue.pdf" })
+for item in changed {
+    guard let image = item.thumbnail(size: 240), let data = image.tiffRepresentation,
+          let pixels = NSBitmapImageRep(data: data) else { fatalError("AC-6 missing thumbnail") }
+    let blue = (0..<pixels.pixelsHigh).contains { y in
+        (0..<pixels.pixelsWide).contains { x in
+            guard let c = pixels.colorAt(x:x,y:y)?.usingColorSpace(.sRGB) else { return false }
+            return c.alphaComponent > 0.5 && c.blueComponent - c.redComponent > 0.2
+        }
+    }
+    precondition(blue, "AC-6 thumbnail should show blue ink from the output")
+}
+print("OK – AC-6 pages 1 and 3 only, blue thumbnails, repeated signatures grouped")
+print("OK – AC-7 two successful files despite one invalid PDF")
 
 // AC-1. Local screencast without a microphone track.
 let movieURL = URL(fileURLWithPath: "../Resources/Anleitung.mp4")

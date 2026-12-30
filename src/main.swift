@@ -48,6 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let resetButton=NSButton()
     var learning=false
     var savedCount = 0
+    var totalCount = 0
+    let results = ResultPages()
+    lazy var thumbnails = NSHostingView(rootView: ResultPagesView(results: results))
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setup()
@@ -172,6 +175,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusRow.spacing = 8
         stack.addArrangedSubview(statusRow)
 
+        thumbnails.sizingOptions = []
+        stack.addArrangedSubview(thumbnails)
+        thumbnails.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        thumbnails.heightAnchor.constraint(equalToConstant: 156).isActive = true
+
         scroll.hasVerticalScroller = true
         scroll.borderType = .noBorder
         scroll.drawsBackground = false
@@ -261,8 +269,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cancelCard.isHidden = !waiting
         cardButton.title=waiting ? "Signaturkarte öffnen" : "Vorschaubild ergänzen"
         headerTitle.stringValue="Deine Unterschrift. In"
-        intro.stringValue="Unterschreibe dein PDF in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere mit ⌘S und ziehe das PDF hierher. Die farbige Kopie endet auf _sig_blue.pdf."
-        dropTitle.stringValue="PDFs mit deiner Vorschau-Unterschrift hierher ziehen"
+        intro.stringValue="Unterschreibe deine PDFs in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere sie mit ⌘S. Die farbigen Kopien enden auf _sig_blue.pdf."
+        dropTitle.stringValue="Ein oder mehrere PDFs hierher ziehen"
         dropHint.stringValue=thumbnail == nil ? "Version 2.2 speicherte nur Prüfsummen. Ergänze das Bild mit der Karte." : "Deine Unterschrift in Königsblau · Ausgabefarbe oben wählen"
         status.stringValue=waiting ? "Warte auf die gespeicherte Signaturkarte …" : ""
         log.string = ""
@@ -274,6 +282,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard window.contentView === root else { return }
         statusRow.isHidden = status.stringValue.isEmpty
         progress.isHidden = pending == 0
+        thumbnails.isHidden = results.pages.isEmpty
         scroll.isHidden = log.string.isEmpty
         root.layoutSubtreeIfNeeded()
         // The stack is pinned at the top. Keep the lower margin as rows appear and disappear.
@@ -321,6 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             guard try Profile.deleteIfConfirmed(alert.runModal(),remove:Profile.clear) else {return}
             endCard()
+            results.clear()
             profile=nil
             previewImage.image=nil
             log.string=""
@@ -387,6 +397,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             throw Problem("Die Karte wurde geändert. Bitte prüfe die neue Form.")
                         }
                         try Profile.save(proposed)
+                        self.results.clear()
                         self.endCard();self.profile=proposed;self.refresh()
                     } catch {
                         NSApp.activate(ignoringOtherApps:true)
@@ -404,33 +415,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         closeGuide()
-        if pending==0 {savedCount=0;log.string=""}
-        let color=ink
-        var seen=Set<URL>()
-        for url in urls where seen.insert(url).inserted {
-            pending+=1;resetButton.isEnabled=false;progress.startAnimation(nil)
-            status.stringValue="Verarbeitung läuft …"
-            if pending == 1 { fitMainWindow() }
+        var seen = Set<URL>()
+        let files = urls.filter { seen.insert($0.standardizedFileURL).inserted }
+        if pending == 0 {
+            savedCount = 0
+            totalCount = 0
+            results.clear()
+            log.string = ""
+        }
+        let color = ink
+        pending += files.count
+        totalCount += files.count
+        resetButton.isEnabled = false
+        progress.startAnimation(nil)
+        updateBatchStatus()
+        for url in files {
             queue.addOperation { [weak self] in
                 let result=Result {try autoreleasepool {try Document(url).convert(url,profile:profile.hashes,ink:color)}}
                 DispatchQueue.main.async {
                     guard let self else {return}
                     self.pending-=1
                     switch result {
-                    case .success(let (file,count)):
+                    case .success(let pages):
                         self.savedCount += 1
-                        self.append("✓ \(file.lastPathComponent) · \(color.title) · \(count == 1 ? "1 Unterschrift" : "\(count) Unterschriften")")
-                    case .failure(let error):self.append("\(url.lastPathComponent) – \(error.localizedDescription)")
+                        self.results.pages.append(contentsOf: pages)
+                    case .failure(let error):
+                        self.append("\(url.lastPathComponent) – \(error.localizedDescription)")
                     }
-                    if self.pending==0 {
-                        self.progress.stopAnimation(nil);self.resetButton.isEnabled=true
-                        self.status.stringValue=self.savedCount == 0 ? "Keine Kopie erstellt" : self.savedCount == 1 ? "Eine PDF-Kopie gespeichert" : "\(self.savedCount) PDF-Kopien gespeichert"
-                    }
-                    self.fitMainWindow()
+                    self.updateBatchStatus()
                     self.log.scrollToEndOfDocument(nil)
                 }
             }
         }
+    }
+    func updateBatchStatus() {
+        if pending > 0 {
+            status.stringValue = totalCount == 1 ? "Verarbeitung läuft …" : "PDF \(totalCount - pending + 1) von \(totalCount) wird verarbeitet …"
+        } else {
+            progress.stopAnimation(nil)
+            resetButton.isEnabled = true
+            if totalCount == 1 {
+                status.stringValue = savedCount == 0 ? "Keine Kopie erstellt" : "Eine PDF-Kopie gespeichert"
+            } else {
+                status.stringValue = "\(savedCount) von \(totalCount) PDFs als Kopie gespeichert"
+            }
+        }
+        fitMainWindow()
     }
     func append(_ text: String) {
         log.string += (log.string.isEmpty ? "" : "\n\n") + text

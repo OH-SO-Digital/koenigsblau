@@ -25,3 +25,7 @@ assert 'window.title = "Königsblau"' in main
 assert '"Bereit"' not in main, "AC-4 – remove the idle caption"
 assert "Probleme?" in main and "Hier noch mal der Anleitungsfilm" in main
 assert "Verarbeitung läuft" in main and "Keine Kopie erstellt" in main
+
+# AC-6 / AC-7: Page previews and a multi-file drop are discoverable.
+assert "Ein oder mehrere PDFs hierher ziehen" in main, "AC-7 – mention batch input in the drop target"
+assert "Seite vergrößern" in (src / "ResultPages.swift").read_text(), "AC-6 – expose the page preview"

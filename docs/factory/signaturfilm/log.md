@@ -22,3 +22,7 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Fund | AC-5. Der Vergleich verwarf die gelernte Form auf einer um 270° gedrehten Seite. | Mit künstlicher Testform in Build 35 reproduziert. |
 | 2026-12-30 | Codex, Entwicklung | Entscheidung | Für den Vergleich zusätzlich die Ausrichtung der Seite berücksichtigen. Den Pfad beim Schreiben in Originalkoordinaten belassen. | geändert |
 | 2026-12-30 | Codex, Entwicklung | Antwort | AC-5 mit 90°, 180°, 270° und geerbter Drehung sowie einer abweichenden Form geprüft. | Alle Tests bestanden. Beim lokalen Seitenvergleich änderte sich nur der Bereich der Unterschrift. |
+| 2026-12-30 | PO | Fund | Nach dem Speichern fehlen Vorschauen der geänderten Seiten. Mehrere PDFs sollen in einem Vorgang verarbeitet werden. | AC-6 und AC-7 ergänzt. |
+| 2026-12-30 | Codex, Entwicklung | Entscheidung | Annahme aufgrund der gewünschten Eingabe mehrerer Dokumente. „Patch“ bedeutet hier Stapelverarbeitung. | wie empfohlen |
+| 2026-12-30 | Codex, Entwicklung | Fund | Das separate Prüfprogramm erwartete beim Start einen Pfad als Argument und beendete sich beim Start über den Finder. | Temporären Testordner vorgegeben, Start und Vergrößerung erfolgreich geprüft. |
+| 2026-12-30 | Codex, Entwicklung | Antwort | Mehrfachauswahl mit zwei gültigen Dateien und einer fehlerhaften Datei sowie mehrseitige Ausgabe und mehrere Treffer auf derselben Seite geprüft. | Zwei Kopien und drei Seitenvorschauen. Vergrößerung und Rückkehr zur Liste funktionieren. |

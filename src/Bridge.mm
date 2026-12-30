@@ -1,4 +1,5 @@
 #import "Bridge.h"
+#include <map>
 #include <qpdf/QPDF.hh>
 #include <qpdf/QPDFPageObjectHelper.hh>
 #include <qpdf/QPDFWriter.hh>
@@ -11,7 +12,7 @@
 - (instancetype)initWithData:(NSData *)data {
     self=[super init];
     if (!self) return nil;
-    _problem=@""; _streams=@[]; _streamRotations=@[]; source=[data copy];
+    _problem=@""; _streams=@[]; _streamRotations=@[]; _pageStreams=@[]; source=[data copy];
     try {
         pdf.setSuppressWarnings(true);
         pdf.setAttemptRecovery(false);
@@ -24,13 +25,19 @@
         }
         NSMutableArray *a=[NSMutableArray array];
         NSMutableArray *rotations=[NSMutableArray array];
-        std::set<QPDFObjGen> seen;
+        NSMutableArray *pages=[NSMutableArray array];
+        std::map<QPDFObjGen,NSUInteger> seen;
         size_t total=0;
         for(auto page:pdf.getAllPages()){
             auto rotate=QPDFPageObjectHelper(page).getAttribute("/Rotate",false);
             int degrees=rotate.isInteger() ? (rotate.getIntValue()%360+360)%360 : 0;
+            // One page can use several streams. The same stream can also appear on multiple pages.
+            NSMutableArray *indices=[NSMutableArray array];
+            [pages addObject:indices];
             for(auto stream:page.getPageContents()){
-                if(!seen.insert(stream.getObjGen()).second) continue;
+                auto [entry, inserted]=seen.emplace(stream.getObjGen(),a.count);
+                [indices addObject:@(entry->second)];
+                if(!inserted) continue;
                 auto b=stream.getStreamData();
                 total+=b->getSize();
                 if(total>128*1024*1024) throw std::runtime_error("limit");
@@ -39,7 +46,7 @@
                 refs.push_back(stream);
             }
         }
-        _streams=[a copy]; _streamRotations=[rotations copy];
+        _streams=[a copy]; _streamRotations=[rotations copy]; _pageStreams=[pages copy];
     } catch (...) { _problem=@"Das PDF ist beschädigt, geschützt oder zu komplex."; }
     return self;
 }

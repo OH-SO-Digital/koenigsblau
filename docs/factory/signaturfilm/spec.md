@@ -13,3 +13,6 @@ audience: tech
 - AC-4: Unter dem Unterschriftsfeld stehen „Probleme?“ und der Filmlink gemeinsam zentriert. Im Ruhezustand folgt der kleine Hinweis direkt darunter. „Bereit“ und leere Ergebnisfelder entfallen. Fortschritt, Fehler und Ergebnisse bleiben sichtbar, sobald sie anfallen.
 
 - AC-5: Eine in Apple Vorschau platzierte gelernte Unterschrift wird auch auf um 90, 180 oder 270 Grad gedrehten PDF-Seiten erkannt. Die Kopie übernimmt die ursprüngliche Position, Form und Seitendrehung. Das Original bleibt unverändert. Andere Formen erzeugen keine Kopie.
+
+- AC-6: Nach dem Speichern zeigt die App genau die geänderten Seiten der Kopien als Miniaturen mit Dateinamen und Seitenzahl. Bei mehreren Unterschriften pro Seite genügt eine Miniatur. Ein Klick vergrößert die gewählte Seite.
+- AC-7: Ein gemeinsamer Drop oder das Öffnen mehrerer PDFs verarbeitet jede Datei einmal. Nicht passende Dateien haben keine Vorschau und verhindern keine weiteren Kopien. Die Zusammenfassung nennt die Anzahl der erfolgreichen Dateien im Stapel.

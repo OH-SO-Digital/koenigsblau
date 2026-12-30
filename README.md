@@ -8,7 +8,8 @@ Eine native App für Apple Silicon ab macOS 13. Sie färbt eine bereits mit Vors
 2. In Vorschau auf „Unterschreiben“ klicken. Fehlt die Taste, erst „Markierungen“ anklicken.
 3. Falls nötig, dunkel auf weißem Papier unterschreiben. In Vorschau „Kamera“ wählen, das Blatt vor die Kamera halten, die Schrift an der blauen Linie ausrichten und mit „Fertig“ bestätigen. Alternativ die Unterschrift in Vorschau per Trackpad erstellen.
 4. Genau eine schwarze Unterschrift aus der Liste anklicken, in den Rahmen ziehen und die Karte mit ⌘S sichern. In der App „Königsblau“ die Form prüfen und bestätigen.
-5. In Apple Vorschau dieselbe schwarze Unterschrift in das gewünschte PDF einsetzen und mit ⌘S sichern. In der App „Königsblau“ die Ausgabefarbe wählen und das PDF ins blaue Feld ziehen. Die Kopie liegt neben dem Original und endet auf _sig_blue.pdf. Bei gleichen Namen folgt eine Nummer.
+5. In Apple Vorschau dieselbe schwarze Unterschrift in die gewünschten PDFs einsetzen und jedes Dokument mit ⌘S sichern. In Königsblau die Tinte wählen. Ein PDF oder mehrere gemeinsam auf das blaue Feld oder das App-Symbol ziehen. Jede erfolgreiche Kopie liegt neben ihrem Original und endet auf `_sig_blue.pdf`. Bei gleichen Namen folgt eine Nummer.
+6. Unter der Zusammenfassung zeigt Königsblau jede eingefärbte Seite einmal mit Dateinamen und Seitenzahl. Zum Vergrößern das Miniaturbild anklicken. Die nächste Verarbeitung ersetzt die Vorschauen. Verursacht ein PDF einen Fehler, laufen die übrigen Dateien weiter.
 
 Das Vorschaubild im Fenster bleibt königsblau. Profile aus 2.2 funktionieren weiterhin. „Vorschaubild ergänzen“ liest die passende Unterschrift einmalig über die Karte ein. Der Papierkorb im blauen Feld löscht nach der Bestätigung „Wirklich löschen?“ das lokale Profil einschließlich Bild. Die App setzt keine Unterschrift in ein leeres PDF ein.
 

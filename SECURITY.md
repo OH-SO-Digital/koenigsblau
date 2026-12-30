@@ -1,6 +1,6 @@
 # Umgang mit Dokumenten
 
-Die App verarbeitet Dokumente lokal. Sie speichert die Farbwahl in den Einstellungen und nach Bestätigung Vergleichswerte und ein kleines transparentes PNG der Unterschrift im lokalen Schlüsselbund ohne Synchronisierung. Das PNG ist im Fenster sichtbar und kann bei Bildschirmfreigaben oder Screenshots erfasst werden.
+Die App verarbeitet Dokumente lokal. Sie speichert die Farbwahl in den Einstellungen und nach Bestätigung Vergleichswerte und ein kleines transparentes PNG der Unterschrift im lokalen Schlüsselbund ohne Synchronisierung. Das PNG und die Miniaturen eingefärbter PDF-Seiten sind im Fenster sichtbar und können bei Bildschirmfreigaben oder Screenshots erfasst werden. Die App lädt die Seitenvorschau aus der lokal gespeicherten Kopie und legt dafür keine separaten Bilddateien an.
 
 Nach „Wirklich löschen?“ entfernt Königsblau den lokalen Profileintrag und prüft das Ergebnis. Verweigert macOS das Löschen mit Fehler −25244, versucht die App, den gesamten Inhalt desselben Eintrags durch den JSON-Wert `null` zu ersetzen. Sie liest den Inhalt zur Kontrolle zurück. In diesem Fall kann ein Eintrag ohne Vorschaubild und Vergleichswerte zurückbleiben. Bei einem Fehlschlag bleibt das Profil in der App sichtbar. Die Unterschrift in Apple Vorschau und vorhandene PDFs bleiben unverändert.
 
