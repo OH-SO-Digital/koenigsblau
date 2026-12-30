@@ -13,3 +13,10 @@ main = (src / "main.swift").read_text()
 assert "PDFs auswählen" not in main and "Im Finder zeigen" not in main
 assert main.index("stack.addArrangedSubview(drop)") < main.index("Probleme?")
 assert "drop.addSubview(resetButton)" in main and '"trash"' in main
+
+# AC-3: Visible product name and executable must agree across builds.
+import plistlib
+info = plistlib.loads((src / "Info.plist").read_bytes())
+assert info["CFBundleDisplayName"] == info["CFBundleName"] == "Königsblau"
+assert info["CFBundleExecutable"] == "Koenigsblau"
+assert 'window.title = "Königsblau"' in main

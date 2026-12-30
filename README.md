@@ -1,4 +1,4 @@
-# Unterschrift Blau
+# Königsblau
 
 Eine native App für Apple Silicon ab macOS 13. Sie färbt eine bereits mit Vorschau eingefügte schwarze Vektorunterschrift in Königsblau, Türkisblau oder Blauschwarz ein.
 
@@ -7,8 +7,8 @@ Eine native App für Apple Silicon ab macOS 13. Sie färbt eine bereits mit Vors
 1. Beim ersten Start öffnet „Signaturkarte öffnen“ die Karte direkt in der Apple-Vorschau-App. Bei Bedarf zeigt „Anleitungsfilm ansehen“ die Einrichtung und Verwendung Schritt für Schritt.
 2. In Vorschau auf „Unterschreiben“ klicken. Fehlt die Taste, erst „Markierungen“ anklicken.
 3. Falls nötig, dunkel auf weißem Papier unterschreiben. In Vorschau „Kamera“ wählen, das Blatt vor die Kamera halten, die Schrift an der blauen Linie ausrichten und mit „Fertig“ bestätigen. Alternativ die Unterschrift in Vorschau per Trackpad erstellen.
-4. Genau eine schwarze Unterschrift aus der Liste anklicken, in den Rahmen ziehen und die Karte mit ⌘S sichern. In Unterschrift Blau die Form prüfen und bestätigen.
-5. In Apple Vorschau dieselbe schwarze Unterschrift in das gewünschte PDF einsetzen und mit ⌘S sichern. In Unterschrift Blau die Ausgabefarbe wählen und das PDF ins blaue Feld ziehen. Die Kopie liegt neben dem Original und endet auf _sig_blue.pdf. Bei gleichen Namen folgt eine Nummer.
+4. Genau eine schwarze Unterschrift aus der Liste anklicken, in den Rahmen ziehen und die Karte mit ⌘S sichern. In der App „Königsblau“ die Form prüfen und bestätigen.
+5. In Apple Vorschau dieselbe schwarze Unterschrift in das gewünschte PDF einsetzen und mit ⌘S sichern. In der App „Königsblau“ die Ausgabefarbe wählen und das PDF ins blaue Feld ziehen. Die Kopie liegt neben dem Original und endet auf _sig_blue.pdf. Bei gleichen Namen folgt eine Nummer.
 
 Das Vorschaubild im Fenster bleibt königsblau. Profile aus 2.2 funktionieren weiterhin. „Vorschaubild ergänzen“ liest die passende Unterschrift einmalig über die Karte ein. Der Papierkorb im blauen Feld löscht nach der Bestätigung „Wirklich löschen?“ das lokale Profil einschließlich Bild. Die App setzt keine Unterschrift in ein leeres PDF ein.
 
@@ -16,7 +16,7 @@ Die Erkennung unterstützt nur die gelernte schwarze Vektorform aus Vorschau. Sc
 
 ## Film exportieren
 
-Der lokale Screencast zeigt die Apple-Vorschau-App und Unterschrift Blau mit einer künstlichen Testform. Die Kameraauswahl wird erklärt, ohne ein Kamerabild aufzuzeichnen. Über „Kapitel“ lässt sich die Einrichtung überspringen. Mit `bash scripts/film.sh` kopierst du den eingebetteten Film nach `.build/film/Signaturkarte.mp4`.
+Der lokale Screencast zeigt die Apple-Vorschau-App und Königsblau mit einer künstlichen Testform. Die Kameraauswahl wird erklärt, ohne ein Kamerabild aufzuzeichnen. Über „Kapitel“ lässt sich die Einrichtung überspringen. Mit `bash scripts/film.sh` kopierst du den eingebetteten Film nach `.build/film/Signaturkarte.mp4`.
 
 
 ## Lokaler Build

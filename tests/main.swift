@@ -70,6 +70,7 @@ precondition(!tracks.contains { $0.mediaType == .audio } && duration.seconds > 4
 let card = try Card.data()
 let instructions = PDFDocument(data:card)?.string ?? ""
 precondition(instructions.contains("„Unterschreiben“") && instructions.contains("„Markierungen“"))
+precondition(instructions.contains("KÖNIGSBLAU") && instructions.contains("„Königsblau“"))
 precondition(!instructions.contains("Markierungsleiste"))
 try card.write(to:url)
 do { _ = try Document(url); fatalError("empty card accepted") }

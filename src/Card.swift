@@ -15,7 +15,7 @@ enum Card {
         }
         c.beginPDFPage(nil)
         c.setFillColor(CGColor(gray:1,alpha:1));c.fill(page)
-        write("UNTERSCHRIFT BLAU",22,254,9,true,blue)
+        write("KÖNIGSBLAU",22,254,9,true,blue)
         write("Deine Signaturkarte",22,225,21,true)
         write("Klicke auf „Unterschreiben“. Fehlt die Taste, klicke zuerst auf „Markierungen“.",22,202,11)
         write("Wähle deine schwarze Unterschrift und ziehe sie in das blaue Feld.",22,186,11)
@@ -23,11 +23,11 @@ enum Card {
         c.addPath(CGPath(roundedRect:CGRect(x:22,y:72,width:396,height:100),cornerWidth:9,cornerHeight:9,transform:nil));c.strokePath()
         write("Noch keine Unterschrift? Wähle „Kamera“.",22,55,10,true)
         write("Richte die Schrift auf weißem Papier an der blauen Linie aus. Klicke auf „Fertig“.",22,41,10)
-        write("Sichere mit Befehlstaste + S. Bestätige die Form in Unterschrift Blau.",22,17,11,true,blue)
+        write("Sichere mit Befehlstaste + S. Bestätige die Form in der App „Königsblau“.",22,17,11,true,blue)
         c.endPDFPage();c.closePDF()
         return bytes as Data
     }
-    static var folder:URL {FileManager.default.temporaryDirectory.appendingPathComponent("app.unterschriftblau.einrichtung",isDirectory:true)}
+    static var folder:URL {FileManager.default.temporaryDirectory.appendingPathComponent("app.koenigsblau.einrichtung",isDirectory:true)}
     static func create() throws -> URL {
         let dir=folder.appendingPathComponent(UUID().uuidString,isDirectory:true)
         try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])

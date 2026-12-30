@@ -5,7 +5,7 @@ import dmgbuild
 
 app, artwork, destination = sys.argv[1:]
 name = os.path.basename(app)
-dmgbuild.build_dmg(destination, "Unterschrift Blau installieren", settings={
+dmgbuild.build_dmg(destination, "Königsblau installieren", settings={
     "format": "UDZO",
     "files": [app],
     "symlinks": {"Programme": "/Applications"},

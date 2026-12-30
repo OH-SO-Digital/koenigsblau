@@ -57,17 +57,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Über Unterschrift Blau", action: #selector(about), keyEquivalent: "")
+        appMenu.addItem(withTitle: "Über Königsblau", action: #selector(about), keyEquivalent: "")
         appMenu.addItem(withTitle:"Anleitungsfilm ansehen",action:#selector(showGuide),keyEquivalent:"?")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Unterschrift Blau beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Königsblau beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
         menu.addItem(appMenuItem)
         NSApp.mainMenu = menu
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 490),
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "Unterschrift Blau"
+        window.title = "Königsblau"
         window.isReleasedWhenClosed = false
         window.center()
         window.contentView = root
@@ -288,7 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert=NSAlert()
         alert.alertStyle = .warning
         alert.messageText="Wirklich löschen?"
-        alert.informativeText="Deine importierte Unterschrift wird aus Unterschrift Blau entfernt. Das Vorschaubild und die Prüfsummen werden aus dem lokalen Schlüsselbund gelöscht. Deine Unterschrift in Apple Vorschau und deine PDFs bleiben erhalten."
+        alert.informativeText="Deine importierte Unterschrift wird aus der App „Königsblau“ entfernt. Das Vorschaubild und die Prüfsummen werden aus dem lokalen Schlüsselbund gelöscht. Deine Unterschrift in Apple Vorschau und deine PDFs bleiben erhalten."
         let cancel=alert.addButton(withTitle:"Abbrechen")
         cancel.keyEquivalent="\u{1b}"
         alert.window.defaultButtonCell=cancel.cell as? NSButtonCell
@@ -412,7 +412,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc func about() {
         let alert = NSAlert()
-        alert.messageText = "Unterschrift Blau"
+        alert.messageText = "Königsblau"
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "–"
         let build = info["CFBundleVersion"] as? String ?? "–"

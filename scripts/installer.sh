@@ -3,7 +3,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 app=$(cd "$1" && pwd)
 target=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
-[[ ! -e "$target" && "$(basename "$app")" = "Unterschrift Blau.app" ]]
+[[ ! -e "$target" && "$app" -ef "$(dirname "$app")/Königsblau.app" ]]
 codesign --verify --deep --strict "$app"
 art=$(mktemp -d "$(dirname "$target")/artwork.XXXXXXXX")
 swift -module-cache-path "$art/cache" "$here/../tools/Installer.swift" "$art"

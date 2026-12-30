@@ -61,7 +61,7 @@ struct SetupView: View {
                     }
                     Text("Klicke in der Apple-Vorschau-App auf „Unterschreiben“ und wähle deine schwarze Unterschrift aus.")
                 }
-                Text("Ziehe sie ins blaue Feld und sichere die Karte mit **⌘S**. Bestätige sie dann in der App „Unterschrift Blau“.")
+                Text("Ziehe sie ins blaue Feld und sichere die Karte mit **⌘S**. Bestätige sie dann in der App „Königsblau“.")
                 if state.message.isEmpty {
                     if state.waiting {
                         Text("Warte auf die gespeicherte Signaturkarte …")

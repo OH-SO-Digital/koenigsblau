@@ -18,7 +18,7 @@ for scale in [1,2] {
         let line=NSAttributedString(string:value,attributes:[.font:NSFont.systemFont(ofSize:size,weight:weight),.foregroundColor:color])
         line.draw(at:NSPoint(x:(720-line.size().width)/2,y:400-y-line.size().height/2))
     }
-    text("Unterschrift Blau installieren",at:54,size:28,weight:.bold,color:title)
+    text("Königsblau installieren",at:54,size:28,weight:.bold,color:title)
     text("Ziehe die App nach rechts in den Ordner „Programme“.",at:93,size:17,weight:.regular,color:muted)
     // A single arch. The inner contour widens the descending ink stroke.
     let arrow=NSBezierPath()
