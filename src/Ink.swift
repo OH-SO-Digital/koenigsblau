@@ -1,0 +1,153 @@
+import AppKit
+import CryptoKit
+import Security
+import PDFKit
+
+struct Problem: LocalizedError {
+    let message: String
+    init(_ s: String) { message=s }
+    var errorDescription: String? { message }
+}
+
+enum Profile {
+    static let query: [String:Any] = [
+        kSecClass as String:kSecClassGenericPassword,
+        kSecAttrService as String:"app.unterschriftblau.profile.v2",
+        kSecAttrAccount as String:"preview",
+        kSecAttrSynchronizable as String:false
+    ]
+    static func read() throws -> Set<Data>? {
+        var q=query; q[kSecReturnData as String]=true
+        var item: CFTypeRef?
+        let status=SecItemCopyMatching(q as CFDictionary,&item)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data=item as? Data else { throw Problem("Schlüsselbund nicht verfügbar.") }
+        return try JSONDecoder().decode(Set<Data>.self,from:data)
+    }
+    static func save(_ hashes:Set<Data>) throws {
+        let values=[kSecValueData as String:try JSONEncoder().encode(hashes)]
+        var status=SecItemUpdate(query as CFDictionary,values as CFDictionary)
+        if status == errSecItemNotFound {
+            var q=query; q[kSecValueData as String]=values[kSecValueData as String]
+            q[kSecAttrAccessible as String]=kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            status=SecItemAdd(q as CFDictionary,nil)
+        }
+        guard status == errSecSuccess else { throw Problem("Speichern im Schlüsselbund fehlgeschlagen.") }
+    }
+    static func clear() throws {
+        let status=SecItemDelete(query as CFDictionary)
+        if status != errSecSuccess && status != errSecItemNotFound {throw Problem("Profil konnte nicht gelöscht werden.")}
+    }
+}
+
+enum Ink: Int, CaseIterable {
+    case royal, ocean, midnight
+    var title:String { ["Königsblau","Türkisblau","Blauschwarz"][rawValue] }
+    var rgb:[Double] { [[65,105,225],[0,119,157],[27,48,78]][rawValue].map{$0/255} }
+    var color:NSColor {NSColor(srgbRed:rgb[0],green:rgb[1],blue:rgb[2],alpha:1)}
+}
+struct Stroke {
+    let index:Int, range:NSRange, path:String, shape:CGPath, hashes:Set<Data>
+    init?(_ path:String, _ index:Int, _ range:NSRange) {
+        var numbers=[Double](), coords=[Double](), ops=""
+        let p=CGMutablePath()
+        for word in path.split(whereSeparator:{$0.isWhitespace}) {
+            if let n=Double(word), n.isFinite, abs(n)<100000 {
+                numbers.append(n); coords.append(n)
+                if numbers.count>6 {return nil}
+                continue
+            }
+            func point(_ i:Int)->CGPoint { CGPoint(x:numbers[i],y:numbers[i+1]) }
+            switch (word,numbers.count) {
+            case ("m",2): p.move(to:point(0))
+            case ("l",2): p.addLine(to:point(0))
+            case ("c",6): p.addCurve(to:point(4),control1:point(0),control2:point(2))
+            case ("h",0): p.closeSubpath()
+            default:return nil
+            }
+            ops+=word; numbers.removeAll(keepingCapacity:true)
+        }
+        let b=p.boundingBox
+        guard numbers.isEmpty,ops.first=="m",ops.filter({$0=="c"}).count>=4,
+              b.width>5,b.height>2,coords.count>=32 else {return nil}
+        var hashes=Set<Data>()
+        // Multiple offset grids tolerate decimal rounding when Preview resizes a path.
+        for j in 0..<16 {
+            var bytes=Data(ops.utf8); bytes.append(UInt8(j))
+            for k in 0..<96 {
+                let i=k*(coords.count-1)/95
+                let v=i%2==0 ? (coords[i]-b.minX)/b.width : (coords[i]-b.minY)/b.height
+                bytes.append(UInt8(clamping:Int(floor(v*128+Double(j)/16))))
+            }
+            hashes.insert(Data(SHA256.hash(data:bytes)))
+        }
+        self.path=path; self.index=index; self.range=range; shape=p; self.hashes=hashes
+    }
+    func blue(_ ink:Ink)->Data {
+        let b=shape.boundingBox
+        var text="q \(ink.rgb.map{String($0)}.joined(separator:" ")) rg \(path) f \(path) W n "
+        func f(_ x:Double)->String {String((x*10000).rounded()/10000)}
+        for i in 0..<8600 {
+            let big=i<1600
+            let x=Double.random(in:b.minX...b.maxX), y=Double.random(in:b.minY...b.maxY)
+            guard shape.contains(CGPoint(x:x,y:y)) else {continue}
+            let t=Double.random(in:big ? -0.10...0.24 : 0.22...0.85)
+            let rx=Double.random(in:big ? 0.12...0.65 : 0.015...0.075)
+            let ry=Double.random(in:big ? 0.10...0.45 : 0.035...0.18)
+            let rgb=ink.rgb.map{f(max(0,$0+(1-$0)*t))}.joined(separator:" ")
+            text+="q \(rgb) rg \(f(rx)) 0 0 \(f(ry)) \(f(x)) \(f(y)) cm 1 0 m 1 .552 .552 1 0 1 c -.552 1 -1 .552 -1 0 c -1 -.552 -.552 -1 0 -1 c .552 -1 1 -.552 1 0 c f Q "
+        }
+        return Data((text+"Q").utf8)
+    }
+}
+
+final class Document {
+    let pdf:InkPDF, input:Data
+    var strokes=[Stroke]()
+    init(_ url:URL) throws {
+        guard url.isFileURL, url.pathExtension.lowercased()=="pdf" else {throw Problem("Bitte eine PDF-Datei wählen.")}
+        input=try Data(contentsOf:url)
+        pdf=InkPDF(data:input)
+        if !pdf.problem.isEmpty {throw Problem(pdf.problem)}
+        let regex=try NSRegularExpression(pattern:#"(?<!\S)q\s+/Cs[0-9]+\s+cs\s+0\s+sc\s+([0-9.+\-\smlch]++)f\s+Q(?!\S)"#)
+        for (i,stream) in pdf.streams.enumerated() {
+            let text=String(decoding:stream.map{ $0<128 ? $0 : 127 },as:UTF8.self)
+            for m in regex.matches(in:text,range:NSRange(location:0,length:stream.count)) {
+                guard m.range.length<500000, let r=Range(m.range(at:1),in:text),
+                      let stroke=Stroke(String(text[r]),i,m.range) else {continue}
+                strokes.append(stroke)
+            }
+        }
+        if strokes.isEmpty {throw Problem("Keine passende Unterschrift gefunden. Füge in Vorschau eine schwarze Unterschrift ein und sichere das PDF. Scans werden nicht unterstützt.")}
+    }
+    func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal) throws -> (URL,Int) {
+        let hits=strokes.filter{$0.hashes.intersection(profile).count>=3}
+        if hits.isEmpty {throw Problem("Die gelernte Unterschrift wurde nicht erkannt.")}
+        var changes=[NSNumber:Data]()
+        for hit in hits.reversed() {
+            let key=NSNumber(value:hit.index)
+            var stream=changes[key] ?? pdf.streams[hit.index]
+            stream.replaceSubrange(hit.range.location..<NSMaxRange(hit.range),with:hit.blue(ink))
+            changes[key]=stream
+        }
+        guard let data=pdf.render(changes),let before=PDFDocument(data:input),let after=PDFDocument(data:data),
+              before.pageCount==after.pageCount, before.pageCount>0 else {throw Problem("PDF-Prüfung fehlgeschlagen.")}
+        for i in 0..<before.pageCount {
+            guard let a=before.page(at:i),let b=after.page(at:i),a.string==b.string,
+                  a.bounds(for:.mediaBox).equalToApprox(b.bounds(for:.mediaBox)),a.rotation==b.rotation else {throw Problem("Text oder Seitenformat weicht ab.")}
+        }
+        for n in 1...9999 {
+            let stem=url.deletingPathExtension().lastPathComponent
+            let file=url.deletingLastPathComponent().appendingPathComponent(stem+"_sig-ms"+(n==1 ? "" : "_\(n)")+".pdf")
+            do {try data.write(to:file,options:.withoutOverwriting);return (file,hits.count)}
+            catch CocoaError.fileWriteFileExists {continue}
+        }
+        throw Problem("Kein freier Dateiname gefunden.")
+    }
+}
+
+extension CGRect {
+    func equalToApprox(_ other:CGRect)->Bool {
+        abs(minX-other.minX)<0.001 && abs(minY-other.minY)<0.001 && abs(maxX-other.maxX)<0.001 && abs(maxY-other.maxY)<0.001
+    }
+}

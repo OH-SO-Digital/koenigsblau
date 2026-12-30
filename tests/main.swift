@@ -1,0 +1,43 @@
+import Foundation
+
+// A geometric test path, generated without any handwriting or external PDF.
+func fixture(_ extra: String = "") -> Data {
+    let path = "q /Cs1 cs 0 sc 0 0 m 5 38 10 44 14 15 c 17 4 18 42 24 24 c 29 5 36 12 45 19 c 56 27 64 3 74 15 c 63 9 55 32 44 22 c 35 17 30 8 26 28 c 21 43 17 26 16 24 c 13 60 6 38 0 0 c h f Q\n"
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R \(extra) >>",
+        "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /ColorSpace << /Cs1 /DeviceGray >> >> /Contents 4 0 R >>",
+        "<< /Length \(path.utf8.count) >>\nstream\n\(path)endstream"
+    ]
+    var pdf = "%PDF-1.4\n"
+    var table = "xref\n0 5\n0000000000 65535 f \n"
+    for (index,obj) in objects.enumerated() {
+        table += String(format:"%010d 00000 n \n",pdf.utf8.count)
+        pdf += "\(index+1) 0 obj\n\(obj)\nendobj\n"
+    }
+    return Data((pdf + table + "trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n\(pdf.utf8.count)\n%%EOF\n").utf8)
+}
+
+let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+defer { try? FileManager.default.removeItem(at: dir) }
+let url = dir.appendingPathComponent("Test.pdf")
+try fixture("/ByteRange [0 10 20 30]").write(to:url)
+do { _ = try Document(url); fatalError("ByteRange accepted") }
+catch { precondition(error.localizedDescription.contains("digital signiert")) }
+try fixture().write(to:url)
+let doc = try Document(url)
+do { _ = try doc.convert(url,profile:[]); fatalError("unknown profile") }
+catch { precondition(error.localizedDescription.contains("nicht erkannt")) }
+var outputs = Set<Data>()
+for (i,ink) in Ink.allCases.enumerated() {
+    let (file,count) = try doc.convert(url,profile:doc.strokes[0].hashes,ink:ink)
+    precondition(file.lastPathComponent == "Test_sig-ms" + (i == 0 ? "" : "_\(i+1)") + ".pdf" && count == 1)
+    let out = try Data(contentsOf:file)
+    let parsed = InkPDF(data:out)
+    precondition(parsed.problem.isEmpty && parsed.streams != doc.pdf.streams)
+    outputs.insert(parsed.streams[0])
+}
+let original = try Data(contentsOf:url)
+precondition(outputs.count == 3 && original == fixture())
+print("OK – digital signature guard, profile, colors, suffix, collisions, original")
