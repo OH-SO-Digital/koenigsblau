@@ -20,6 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let initialsImage = SignaturePreview()
     let previewRow = NSStackView()
     let separator = NSBox()
+    let stampSwitch = NSSwitch()
+    let stampRow = NSStackView()
     let guideButton = NSButton()
     let setupState=SetupState()
     lazy var onboarding = NSHostingView(rootView: SetupView(state:setupState,
@@ -56,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             fitMainWindow()
         }
     }
-    var ink = Ink(rawValue:UserDefaults.standard.integer(forKey:"ink")) ?? .royal
+    var ink = Ink.saved(in:UserDefaults.standard)
     let picker=NSButton()
     let intro=NSTextField(wrappingLabelWithString:"")
     let dropTitle=NSTextField(labelWithString:"")
@@ -158,7 +160,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         previewRow.alignment = .centerY
         previewRow.spacing = 14
         for view in [previewImage,separator,initialsImage] { previewRow.addArrangedSubview(view) }
-        let dropStack=NSStackView(views:[previewRow,dropTitle,dropHint])
+        let stampTitle = L("Fehlende Kürzel unten rechts ergänzen")
+        stampSwitch.controlSize = .small
+        stampSwitch.state = .off
+        stampSwitch.target = self
+        stampSwitch.action = #selector(toggleStamp)
+        stampSwitch.setAccessibilityLabel(stampTitle)
+        let stampLabel = NSTextField(labelWithString:stampTitle)
+        stampLabel.font = .systemFont(ofSize:12)
+        stampRow.spacing = 7
+        stampRow.alignment = .centerY
+        stampRow.addArrangedSubview(stampSwitch)
+        stampRow.addArrangedSubview(stampLabel)
+        let dropStack=NSStackView(views:[previewRow,dropTitle,dropHint,stampRow])
         dropStack.orientation = .vertical
         dropStack.spacing = 6
         dropStack.translatesAutoresizingMaskIntoConstraints = false
@@ -370,12 +384,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.setContentSize(NSSize(width: root.bounds.width, height: height))
         }
     }
+    @objc func toggleStamp() {
+        updateColor()
+        fitMainWindow()
+    }
     func updateColor() {
         previewImage.image = profile?.image(in: ink)
         initialsImage.image = profile?.initialsImage(in: ink)
         let hasInitials = initialsImage.image != nil
         initialsImage.isHidden = !hasInitials
         separator.isHidden = !hasInitials
+        stampRow.isHidden = !hasInitials
+        dropHint.isHidden = hasInitials
+        if !hasInitials { stampSwitch.state = .off }
         initialsImage.setAccessibilityLabel(L("Kürzel"))
         let label = L("Deine Unterschrift in %@", ink.title)
         previewImage.setAccessibilityLabel(label)
@@ -385,9 +406,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         intro.stringValue = L("Unterschreibe deine PDFs in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere sie mit ⌘S. Die Kopien enden auf %@.pdf.", ink.fileSuffix)
         foot.stringValue = L("Nur die auf der Karte gelernte schwarze Unterschrift aus Apple Vorschau wird eingefärbt. Nutze dafür „Unterschreiben“. Andere Apps, Scans, Fotos und digital signierte PDFs werden nicht unterstützt.")
         if hasInitials {
-            dropHint.stringValue = L("Unterschrift und Kürzel in %@",ink.title)
-            intro.stringValue = L("Setze deine Unterschrift oder dein Kürzel in Apple Vorschau ein. Sichere mit ⌘S und ziehe die PDFs hierher. Die Kopien enden auf %@.pdf.",ink.fileSuffix)
-            foot.stringValue = L("Königsblau färbt nur die beiden gespeicherten schwarzen Zeichen aus „Unterschreiben“ in Apple Vorschau. Scans, Fotos und digital signierte PDFs werden nicht unterstützt.")
+            intro.stringValue = L("Deine schwarze Unterschrift und dein Kürzel aus Apple Vorschau werden automatisch eingefärbt. Die Kopien enden auf %@.pdf.",ink.fileSuffix)
+            foot.stringValue = stampSwitch.state == .on
+                ? L("Auch unsignierte PDFs erhalten Kürzel. Auf Seiten mit deiner Unterschrift, deinem Kürzel oder einem erkannten Unterschriftenfeld kommt kein Kürzel hinzu. Prüfe besonders Scans.")
+                : L("Der Schalter ergänzt ein Kürzel nur auf Seiten ohne deine Unterschrift, dein Kürzel oder ein erkanntes Unterschriftenfeld.")
         }
         let deletion = hasInitials ? L("Unterschrift und Kürzel löschen") : L("Unterschrift löschen")
         resetButton.toolTip = deletion
@@ -414,8 +436,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.popUp(positioning:nil,at:NSPoint(x:0,y:picker.isFlipped ? picker.bounds.height+4 : -4),in:picker)
     }
     @objc func setInk(_ sender:NSMenuItem) {
-        ink=Ink(rawValue:sender.tag) ?? .royal
-        UserDefaults.standard.set(ink.rawValue,forKey:"ink")
+        guard let selected = Ink(rawValue:sender.tag) else { return }
+        ink = selected
+        selected.save(in:UserDefaults.standard)
         updateColor()
         fitMainWindow()
     }
@@ -439,6 +462,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard try Profile.deleteIfConfirmed(alert.runModal(),remove:Profile.clear) else {return}
             endCard()
             results.clear()
+            stampSwitch.state = .off
             profile=nil
             previewImage.image=nil
             initialsImage.image=nil
@@ -520,7 +544,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         view.frame=NSRect(x:0,y:0,width:240,height:66)
                         if let mark = proposed.initialsImage(in: self.ink) {
                             panel.messageText = L("Unterschrift und Kürzel übernehmen?")
-                            panel.informativeText = L("Prüfe beide Zeichen. Königsblau speichert ihre Vorschaubilder und Prüfsummen im lokalen Schlüsselbund.")
+                            panel.informativeText = L("Königsblau speichert beide Bilder und Prüfsummen im lokalen Schlüsselbund. Vorhandene Zeichen werden eingefärbt. Der Schalter ergänzt fehlende Kürzel.")
                             let pair = NSView(frame:NSRect(x:0,y:0,width:354,height:66))
                             let initials = SignaturePreview(image:mark)
                             initials.frame = NSRect(x:252,y:0,width:102,height:66)
@@ -541,6 +565,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         try Card.validateSnapshot(snapshot, at: first)
                         try Profile.save(proposed)
                         self.results.clear()
+                        self.stampSwitch.state = .off
                         self.profile=proposed;self.finishCard()
                     } catch {
                         NSApp.activate(ignoringOtherApps:true)
@@ -571,6 +596,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.string = ""
         }
         let color = ink
+        let addInitials = stampSwitch.state == .on
+        stampSwitch.isEnabled = false
         pending += files.count
         totalCount += files.count
         resetButton.isEnabled = false
@@ -579,7 +606,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for url in files {
             queue.addOperation { [weak self] in
                 let result = Result { try autoreleasepool {
-                    try Document(url).convert(url, profile: profile.hashes, initials: profile.initials?.hashes, ink: color) { [weak self] source in
+                    try Document(url).convert(url, profile: profile.hashes, initials: profile.initials, addInitials: addInitials, ink: color) { [weak self] source in
                         try DispatchQueue.main.sync {
                             guard let self else { throw CancellationError() }
                             return try self.chooseOutputFolder(source)
@@ -609,6 +636,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             outputFolders.removeAll()
             cancelledFolders.removeAll()
             progress.stopAnimation(nil)
+            stampSwitch.isEnabled = true
             resetButton.isEnabled = true
             if totalCount == 1 {
                 status.stringValue = savedCount == 0 ? L("Keine Kopie erstellt") : L("Eine PDF-Kopie gespeichert")

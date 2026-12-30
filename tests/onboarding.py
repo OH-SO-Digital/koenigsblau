@@ -50,8 +50,12 @@ def test_ac23_remove_initials_only_after_confirmation():
     assert confirm < main.index("saved.initials = nil", start) < main.index("try Profile.save(saved)", start)
 
 
-def test_ac24_batch_forwards_both_marks():
-    assert "profile: profile.hashes, initials: profile.initials?.hashes, ink: color" in main
+def test_ac24_optional_page_stamp():
+    assert 'Text(caption)' in (src / "ResultPages.swift").read_text()
+    assert "let stampSwitch = NSSwitch()" in main
+    assert "stampSwitch.state = .off" in main and "stampRow.isHidden = !hasInitials" in main
+    assert "let addInitials = stampSwitch.state == .on" in main
+    assert "initials: profile.initials, addInitials: addInitials" in main
 
 
 def test_ac25_optional_tinted_preview():
@@ -63,5 +67,5 @@ def test_ac25_optional_tinted_preview():
 test_ac21_card_switch()
 test_ac22_confirm_current_card_only()
 test_ac23_remove_initials_only_after_confirmation()
-test_ac24_batch_forwards_both_marks()
+test_ac24_optional_page_stamp()
 test_ac25_optional_tinted_preview()

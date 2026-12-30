@@ -29,3 +29,7 @@ Drei getrennte statische Prüfrunden mit jeweils einem neuen Reviewer für die F
 ## Wert-Signal messbar
 
 Ja. Je Tinte werden beide Varianten anhand der tatsächlichen farbigen Vektorpfade gemessen und mit den Originalen verglichen. Die Tests melden auch abweichende Fremdzeichen.
+
+## Ergänzung zur seitenweisen Platzierung
+
+Eine getrennte Funktions- und Datenschutzprüfung hat weitere Fälle für AC-24 ergeben. Zwei hohe Befunde betrafen unmittelbar aufeinanderfolgende Füllungen ohne erneuten Farbbefehl und bereits gesetzte Kürzel nach Zusammenführung der Inhaltsströme. Beide sind durch zusätzliche Testfälle und die Nachprüfung abgedeckt. Die geteilte Rotation und weitere Beschriftungen wurden ebenfalls ergänzt. Der Hinweis bei eingeschaltetem Schalter beschreibt jetzt, wann die App kein zusätzliches Kürzel setzt. Die Prüfung bestätigt pro Seite die Anzahl der Verweise auf den Abdruck. Keine offenen hohen Befunde.

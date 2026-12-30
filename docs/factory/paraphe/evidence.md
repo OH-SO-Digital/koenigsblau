@@ -6,7 +6,7 @@ feature: paraphe
 audience: tech
 ---
 
-# Prüfung von Königsblau 2.3, Build 46
+# Prüfung von Königsblau 2.3, Build 48
 
 Am 30. Dezember 2026 lokal auf macOS mit Apple Silicon und privater Konfiguration geprüft. Alle Beispiele stammen aus künstlich gezeichneten Vektorpfaden. Die Prüfungen öffnen keine privaten Dokumente.
 
@@ -31,3 +31,10 @@ Am 30. Dezember 2026 lokal auf macOS mit Apple Silicon und privater Konfiguratio
 ## Messung und Grenzen
 
 Je Tinte 2 von 2 Zielvarianten korrekt eingefärbt, Kürzel alleine und beide Zeichen im selben Dokument. Der lokale AppKit-Lauf verwendet einen Testspeicher und simuliert die Zustimmung. Der Schlüsselbundtest läuft separat und schreibt ausschließlich temporäre Testeinträge. Keine manuellen Unterschriften über Kamera oder Trackpad verifiziert. Die Erkennung ist für die unveränderte Karte mit schwarzen Vektorzeichen aus Apple Vorschau ausgelegt. Eine teilweise verdeckte Form kann bei sehr kleinen Abweichungen die Toleranz unterschreiten. Das Bestätigungsfenster zeigt daher die vollständigen Konturen.
+
+## Ergänzungen in Build 48
+
+- AC-8. Leere Einstellungen ergeben Königsblau. Alle drei Werte aus früheren Versionen bleiben lesbar. Alle drei Menüaktionen ergeben nach erneutem Öffnen den gewählten Wert. Ungültige Werte fallen auf Königsblau zurück. Isolierte Einstellungen, Deutsch und Englisch.
+- AC-24. Vorhandene schwarze Zeichen werden auch bei ausgeschaltetem Schalter eingefärbt. Die Tests vergleichen die Positionen neuer Abdrücke bei 0, 90, 180 und 270 Grad und verschobenem sichtbarem Seitenbereich. Das Beispiel enthält geteilte Seiteninhalte, ein geerbtes Signaturfeld und fremde Formen. Mehrfach verwendete schwarze Pfade, gedruckte Unterschriftszeilen und zusammengeführte Inhaltsströme haben eigene Prüfungen.
+- AC-25. Ein isolierter AppKit-Lauf mit künstlichen Zeichen zeigt drei Seiten. Eine enthält ein neu gesetztes Kürzel, eine ein eingefärbtes Kürzel und eine eine eingefärbte Hauptunterschrift. Je zwei Sprachfassungen und Erscheinungsbilder geprüft.
+- Die lokale Testsuite für den privaten Build einschließlich der erweiterten Prüfungen bestand. Der getrennte Schlüsselbundtest lief mit Testeinträgen. Nur synthetische Beispiele und keine Nutzerdokumente oder persönlichen Signaturen in diesem Arbeitsstand.

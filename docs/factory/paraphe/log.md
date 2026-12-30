@@ -18,3 +18,7 @@ audience: tech
 | 2026-12-30 | Review | Fund | Eine zwischenzeitlich geänderte Karte konnte zu einem anderen Stand gehören. | Die angezeigten Daten werden direkt vor dem Speichern nochmals verglichen. |
 | 2026-12-30 | Review | Fund | Ein deutlicher Beschnitt wurde akzeptiert, eine sehr feine Spitze danach abgewiesen. | Sichtbare Tinte und Proportion geprüft. Grenzen in review.md und evidence.md dokumentiert. |
 | 2026-12-30 | Entwicklung | Ergebnis | Beide Varianten pro Tinte bestanden. Beide Sprachen und Erscheinungsbilder sowie das getrennte Löschen geprüft. | Privater Stand zur Abnahme. Freigaben und Übernahme bleiben beim Menschen. |
+| 2026-12-30 | PO | Präzisierung | Bestehende Kürzel immer einfärben, fehlende bei eingeschaltetem Schalter auf den übrigen Seiten ohne Unterschriftenfeld ergänzen. | Zweiter Schalter in der Hauptansicht, standardmäßig aus. |
+| 2026-12-30 | Entwicklung | Fund | Ein schwarzer Pfad stand in einem gemeinsamen Grafikzustand. | Nur den Pfad samt Füllbefehl ersetzen. Tests mit synthetischem Inhalt. |
+| 2026-12-30 | PO | Entscheidung | Beim ersten Start Königsblau und anschließend die letzte gewählte Tinte. | Der vorhandene Schlüssel bleibt erhalten. Alle drei Auswahlwerte und der Rückfall wurden isoliert geprüft. |
+| 2026-12-30 | Entwicklung | Ergebnis | Build 48 erkennt aufeinanderfolgende schwarze Pfade und auch bereits gesetzte Kürzel nach Zusammenführung der Seiteninhalte. | Erweiterte Tests und AppKit-Lauf bestanden. |

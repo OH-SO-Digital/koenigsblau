@@ -16,6 +16,8 @@ A 12.5-second intro shows how to choose an ink and drop a PDF. Select **Skip** o
 
 ## Recolor a PDF
 
+Royal Blue is the default. Selecting an ink color saves it immediately for your next launch.
+
 Use the same saved signature, initials or both in Preview, press **⌘S**, choose an ink color in Königsblau and drop your PDFs on the window or app icon. Select a thumbnail to inspect a changed page. New copies omit the document information dictionary and document-level XMP metadata. Check content, comments and attachments for personal details before sharing. Keep the original for archival use.
 
 | Ink | File suffix |
@@ -24,7 +26,13 @@ Use the same saved signature, initials or both in Preview, press **⌘S**, choos
 | Turquoise | `_sig_turquoise.pdf` |
 | Blue Black | `_sig_dark_blue.pdf` |
 
-Existing copies are preserved by numbering subsequent files. The app only recognizes the matching black vector signature from Apple Preview. It cannot add a new signature, verify identity or process scanned signatures, photos or digitally signed PDFs.
+Existing copies are preserved by numbering subsequent files. The app recognizes only matching black vector marks from Apple Preview. It never inserts the full signature. It cannot verify identity or recognize signatures in scans and photos. Digitally signed PDFs are skipped.
+
+### Add missing initials
+
+Königsblau always recolors matching signatures and initials. With initials on file, turn on **Add missing initials at bottom right** to also place initials on eligible pages. This switch starts off. When enabled, it applies to every document in the batch, including unsigned ones.
+
+Pages with your signature, your initials or a recognized signature field do not receive a new stamp. A page already processed by this version is protected against repeated stamping. The app checks PDF signature widgets and common standalone labels such as “Signature” or “Unterschrift”. Scanned labels, plain lines and unusual wording may go undetected. Check the copies before sharing. The thumbnails identify newly stamped pages with **Initials added**.
 
 ## Build and test
 

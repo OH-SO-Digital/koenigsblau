@@ -12,7 +12,7 @@ audience: tech
 - AC-21: Ein standardmäßig inaktiver Schalter steuert das graue Feld auf der Karte in Deutsch und Englisch, hell und dunkel.
 - AC-22: Die Erkennung nutzt die sichtbare Lage auch nach Verschiebungen. Unvollständige, mehrdeutige und doppelte Formen werden abgewiesen.
 - AC-23: Ein lokales Profil speichert optional die zweite Form mit eigener Vorschau. Bestehende Profile bleiben lesbar. Entfernen des Kürzels erhält die Unterschrift.
-- AC-24: Jede bekannte Form wird separat erkannt, unabhängig von Reihenfolge, Seite und Eingabedatei. Fremde Formen bleiben unverändert.
+- AC-24: Jede bekannte Form wird separat erkannt, unabhängig von Reihenfolge, Seite und Eingabedatei. Fremde Formen bleiben unverändert. Auch Pfade in gemeinsamen Grafikzuständen bleiben erkennbar. Der separate, anfangs ausgeschaltete Schalter erlaubt zusätzlich genau einen Abdruck unten rechts pro Seite ohne gelernte Zeichen und ohne erkennbares Unterschriftenfeld. Bereits bearbeitete Seiten werden vor doppeltem Stempeln geschützt.
 - AC-25: Option, Bestätigung, Löschung und Hauptansicht zeigen den tatsächlichen Zustand. Beide Vorschauen folgen allen drei Farben.
 
 ## Grenzen und Messung

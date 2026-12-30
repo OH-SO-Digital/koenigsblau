@@ -28,7 +28,7 @@ Der eigene Programmcode steht unter der Apache License 2.0. Für die eingebunden
 Datenschutz
 Königsblau verarbeitet deine PDFs und Unterschriften auf diesem Mac. Die App lädt weder Dokumente noch Dateinamen oder Unterschriften hoch. Sie erstellt keine Nutzerkennung und sendet keine Nutzungsstatistik.
 
-Nach deiner Bestätigung speichert die App Vergleichswerte und ein kleines Bild der Unterschrift lokal im Schlüsselbund. Wenn du ein Kürzel bestätigst, speichert die App dessen Vergleichswerte und Vorschaubild im selben Profil. Unter „Signaturkarte bearbeiten …“ kannst du das Kürzel einzeln entfernen. Der Papierkorb im Unterschriftsfeld löscht dieses Profil. Gespeicherte PDFs und die Unterschrift in Apple Vorschau bleiben erhalten. Die Tintenwahl liegt in den lokalen Einstellungen.
+Nach deiner Bestätigung speichert die App Vergleichswerte und ein kleines Bild der Unterschrift lokal im Schlüsselbund. Wenn du ein Kürzel bestätigst, speichert die App dessen Vergleichswerte und Bild im selben Profil. Nur bei eingeschaltetem Schalter setzt die App fehlende Kürzel in PDF-Kopien ein. Unter „Signaturkarte bearbeiten …“ kannst du das Kürzel einzeln entfernen. Der Papierkorb im Unterschriftsfeld löscht dieses Profil. Gespeicherte PDFs und die Unterschrift in Apple Vorschau bleiben erhalten. Die Tintenwahl liegt in den lokalen Einstellungen.
 
 Die Signaturkarte ist eine temporäre Datei. Nach Abschluss oder Abbruch versucht Königsblau sie zu entfernen. Nach einem Absturz können Kopien zurückbleiben. Speicherst du PDFs in einem Cloud-Ordner, kann dessen Anbieter die Dateien synchronisieren.
 
