@@ -116,26 +116,93 @@ try fixture("/ByteRange [0 10 20 30]").write(to:url)
 do { _ = try Document(url); fatalError("ByteRange accepted") }
 catch { precondition(error.localizedDescription.contains("digital signiert")) }
 try fixture().write(to:url)
+// AC-29. A source may only supply a URL when the destination requests it.
+final class TestDrag: NSObject, NSDraggingInfo {
+    let draggingPasteboard: NSPasteboard
+    init(_ board: NSPasteboard) { draggingPasteboard = board }
+    var draggingDestinationWindow: NSWindow? { nil }
+    var draggingSourceOperationMask: NSDragOperation = .copy
+    let draggingLocation = NSPoint(x:12, y:12)
+    let draggedImageLocation = NSPoint.zero
+    var draggedImage: NSImage? { nil }
+    var draggingSource: Any? { nil }
+    var draggingSequenceNumber = 1
+    func slideDraggedImage(to: NSPoint) {}
+    var draggingFormation: NSDraggingFormation = .none
+    var animatesToDestination = false
+    var numberOfValidItemsForDrop = 0
+    func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions, for view: NSView?,
+        classes: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any],
+        using block: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
+    var springLoadingHighlight: NSSpringLoadingHighlight = .none
+    func resetSpringLoading() {}
+}
+
+final class DeferredFile: NSObject, NSPasteboardItemDataProvider {
+    var requests = 0
+    let url: URL
+    init(_ url: URL) { self.url = url }
+    func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        requests += 1
+        item.setString(url.absoluteString, forType: type)
+    }
+}
+
+func finishDrop() async {
+    await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+}
+
 // AC-2. Use a private pasteboard so the user's clipboard stays untouched.
 let board = NSPasteboard.withUniqueName()
 let field = DropView()
+let drag = TestDrag(board)
 var dropped = [URL]()
 field.onDrop = { dropped.append(contentsOf: $0) }
 precondition(board.writeObjects([dir.appendingPathComponent("Test.png") as NSURL]))
-precondition(!field.acceptPDFs(from: board) && dropped.isEmpty)
+precondition(field.draggingEntered(drag).isEmpty && !field.performDragOperation(drag) && dropped.isEmpty)
 board.clearContents()
 precondition(board.writeObjects([url as NSURL]))
-precondition(field.acceptPDFs(from: board) && dropped == [url])
+precondition(field.draggingEntered(drag) == .copy && field.performDragOperation(drag))
+await finishDrop()
+precondition(dropped == [url])
 // AC-7. A single Finder drag can contain multiple PDF files and non-PDF items.
 let multi = dir.appendingPathComponent("Mehrere.PDF")
 let invalid = dir.appendingPathComponent("Leer.pdf")
 try Data("%PDF-1.4".utf8).write(to:invalid)
 board.clearContents()
 dropped = []
-precondition(board.writeObjects([url as NSURL, invalid as NSURL, dir.appendingPathComponent("Foto.jpg") as NSURL, multi as NSURL]))
-precondition(field.acceptPDFs(from:board) && dropped == [url,invalid,multi])
+precondition(board.writeObjects([dir.appendingPathComponent("Foto.jpg") as NSURL, url as NSURL, invalid as NSURL, multi as NSURL]))
+precondition(field.draggingEntered(drag) == .copy && field.performDragOperation(drag))
+await finishDrop()
+precondition(dropped == [url,invalid,multi])
 print("OK – AC-7 multi-file drop preserves order and filters images")
+
+let later = DeferredFile(multi)
+let lazyItem = NSPasteboardItem()
+lazyItem.setDataProvider(later, forTypes: [.fileURL])
+board.clearContents()
+var hoverFiles = [URL]()
+field.onDrop = { hoverFiles.append(contentsOf: $0) }
+precondition(board.writeObjects([url as NSURL, lazyItem]))
+precondition(field.draggingEntered(drag) == .copy)
+precondition(later.requests == 0, "AC-29 hover requested the whole batch")
+precondition(field.draggingUpdated(drag) == .copy && later.requests == 0)
+field.draggingExited(drag)
+precondition(field.draggingUpdated(drag).isEmpty && hoverFiles.isEmpty)
+print("OK – AC-29 hover stops at first PDF, exit submits nothing")
+
+precondition(field.draggingEntered(drag) == .copy && field.performDragOperation(drag))
+precondition(hoverFiles.isEmpty, "AC-29: window work started before Finder got a reply")
+board.clearContents() // The drag pasteboard is only valid during the drop.
+await finishDrop()
+precondition(later.requests > 0 && hoverFiles == [url, multi], "AC-29: deliver the complete selection once")
+print("OK – AC-29 accepts URLs before returning and defers the callback")
 board.releaseGlobally()
+let passivePreview = SignaturePreview()
+field.addSubview(passivePreview)
+precondition(passivePreview.registeredDraggedTypes.isEmpty, "AC-29: the preview competes for PDF drags")
+precondition(field.registeredDraggedTypes.contains(.fileURL))
+print("OK – AC-29 only the field accepts drops")
 print("OK – PDF drop accepted, image rejected")
 // AC-17. The synthetic input carries both document properties and XMP.
 let tagged = dir.appendingPathComponent("Source.pdf")

@@ -9,34 +9,43 @@ final class DropView: NSView {
         appearanceChanged?()
     }
 
-    private var highlighted = false
+    private var highlighted = false {
+        didSet { if highlighted != oldValue { needsDisplay = true } }
+    }
     override init(frame: NSRect) {
         super.init(frame: frame)
         registerForDraggedTypes([.fileURL])
         wantsLayer = true
     }
     required init?(coder: NSCoder) { fatalError() }
-    private func urls(_ pasteboard: NSPasteboard) -> [URL] {
-        (pasteboard.readObjects(forClasses: [NSURL.self],
-          options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? [])
-          .filter { $0.pathExtension.lowercased() == "pdf" }
+    private static func isPDF(_ url: URL) -> Bool {
+        url.isFileURL && url.pathExtension.lowercased() == "pdf"
     }
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        highlighted = !urls(sender.draggingPasteboard).isEmpty
-        needsDisplay = true
+        // Finder can provide URLs lazily. Stop at the first PDF until the user drops.
+        highlighted = sender.draggingPasteboard.pasteboardItems?.contains { item in
+            guard let value = item.string(forType: .fileURL), let url = URL(string: value) else { return false }
+            return Self.isPDF(url)
+        } == true
         return highlighted ? .copy : []
     }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        highlighted ? .copy : []
+    }
+    override func wantsPeriodicDraggingUpdates() -> Bool { false }
     override func draggingExited(_ sender: NSDraggingInfo?) {
-        highlighted = false; needsDisplay = true
+        highlighted = false
     }
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        highlighted = false; needsDisplay = true
-        return acceptPDFs(from: sender.draggingPasteboard)
-    }
-    func acceptPDFs(from pasteboard: NSPasteboard) -> Bool {
-        let files = urls(pasteboard)
+        highlighted = false
+        // Capture the granted file URLs while the drag pasteboard is valid.
+        // Let Finder finish the drop before activating and resizing the window.
+        guard let onDrop, let urls = sender.draggingPasteboard.readObjects(
+            forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]
+        ) as? [URL] else { return false }
+        let files = urls.filter(Self.isPDF)
         guard !files.isEmpty else { return false }
-        onDrop?(files)
+        DispatchQueue.main.async { onDrop(files) }
         return true
     }
     override func draw(_ dirtyRect: NSRect) {
@@ -53,6 +62,12 @@ final class DropView: NSView {
 
 // Keep the original ink recognizable on a small sheet of paper in dark mode.
 final class SignaturePreview: NSImageView {
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        // NSImageView registers its own PDF and image destinations by default.
+        unregisterDraggedTypes()
+    }
+
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         needsDisplay = true
