@@ -23,6 +23,16 @@ assert b"Permission is hereby granted" in (resources / "Lizenzen/Sparkle-LICENSE
 assert "Impressum und Datenschutz" in (root / "src/main.swift").read_text()
 print("OK – AC-9 legal information, author and bundled licenses")
 
+# AC-18 and AC-19. Only user-authorized file access for a private build.
+entitlements = root / "src/App.entitlements"
+assert entitlements.is_file(), "AC-18: sandbox entitlements missing"
+assert plistlib.loads(entitlements.read_bytes()) == {
+    "com.apple.security.app-sandbox": True,
+    "com.apple.security.files.user-selected.read-write": True,
+}
+icon = root / "Resources/AppIcon.icns"
+assert icon.is_file() and icon.read_bytes() == (resources / icon.name).read_bytes(), "AC-19: release icon missing"
+print("OK – AC-18 App Sandbox, AC-19 versioned icon")
 assert (app / "Frameworks/Sparkle.framework/Sparkle").is_file()
 assert len(base64.b64decode(info["SUPublicEDKey"], validate=True)) == 32
 for key in ["SURequireSignedFeed", "SUVerifyUpdateBeforeExtraction", "SURequireFeedBundleIdentifier"]:

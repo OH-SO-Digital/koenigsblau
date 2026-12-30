@@ -6,7 +6,11 @@ Nach „Wirklich löschen?“ entfernt Königsblau den lokalen Profileintrag und
 
 Die Vorschau wird nicht zum Signieren von Dokumenten verwendet. Die temporäre Signaturkarte enthält nach dem Speichern in Vorschau die echte Unterschrift. Die App versucht sie nach Abschluss oder Abbruch zu löschen. Nach einem Absturz können Dateien sowie durch macOS oder Vorschau verwaltete Kopien zurückbleiben. Cloud-Ordner können Ein- und Ausgabedateien synchronisieren.
 
-Nur vertrauenswürdige PDFs verwenden. Die App läuft ohne App Sandbox. Die Prüfungen auf Verschlüsselung und digitale Signaturen ersetzen keine Signaturvalidierung. Dateien mit erkannten digitalen Signaturen werden übersprungen.
+Nur vertrauenswürdige PDFs verwenden. Der signierte private Build läuft in der App Sandbox mit Lese- und Schreibzugriff auf ausgewählte Dateien. Fehlt der Schreibzugriff für eine Kopie, fragt die App im laufenden Stapel einmal pro Quellordner nach dem Ziel. Sie speichert keine dauerhaften Ordnerfreigaben. Neue PDF-Kopien haben die Dateirechte 0600, sofern das Dateisystem diese unterstützt. Die Prüfungen auf Verschlüsselung und digitale Signaturen ersetzen keine Signaturvalidierung. Dateien mit erkannten digitalen Signaturen werden übersprungen.
+
+Die App entfernt das Info-Verzeichnis und die XMP-Metadaten auf Dokumentebene aus neuen Kopien und der leeren Signaturkarte. Inhalte, Kommentare, Anhänge und weitere objektspezifische Angaben können Personen identifizieren. Vor dem Teilen prüfen. Für die Archivierung das Original aufbewahren, da nach der Änderung die PDF/A-Konformität nicht garantiert ist.
+
+Das Profil liegt im lokalen, dateibasierten macOS-Schlüsselbund. Für den Zugriff gelten dessen Sperrzustand und Zugriffskontrollen. Eine Bildschirmsperre allein garantiert keine Sperrung dieses Schlüsselbunds.
 
 Sicherheitshinweise vertraulich an den Repository-Inhaber richten. Ausschließlich synthetische Beispiele verwenden. Keine Originaldokumente, Unterschriften, Schlüssel, Profile oder personenbezogenen Logs in Issues, Git oder Build-Artefakte übernehmen.
 

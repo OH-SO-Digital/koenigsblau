@@ -18,3 +18,12 @@
 
 - Rot mit den früheren Branch-Filtern. Der lokale Workflow-Test meldet den fehlenden Standardbranch.
 - Grün nach Aufnahme des verwendeten Branches in beide Push-Filter. Die Auslöser für Änderungen an main und Pull Requests bleiben aktiv.
+
+- Die GitHub-Läufe [ci](https://github.com/OH-SO-Digital/koenigsblau/actions/runs/52808181952) und [security](https://github.com/OH-SO-Digital/koenigsblau/actions/runs/52808182011) des ersten Stands mit korrigierten Auslösern bestanden.
+
+## AC-17 bis AC-19 · Build 45
+
+- Vor der Änderung enthielt die Kopie noch Dokumenteigenschaften. Die neuen Prüfungen zu Dateirechten und Sandbox schlugen zunächst fehl.
+- Lokaler Build und Tests bestanden mit synthetischen PDF-Dateien. Der Vergleich des App-Symbols gegen die Projektdatei bestand.
+- Ein separat signiertes Testprogramm mit den privaten App-Berechtigungen prüfte die Ausgabe, die Miniaturansicht, das Löschen der Karte, den Wechsel des Zielordners bei fehlenden Rechten und die isolierten Schlüsselbundfälle. Die Ordnerwahl wurde im Test durch eine Funktion ersetzt.
+- Die Prüfung der Notarisierung und der GitHub-Einstellungen erfolgt unabhängig vom Build. Ein erfolgreicher Build allein belegt beides nicht.

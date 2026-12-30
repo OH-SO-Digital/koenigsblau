@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md) · [Legal notice and privacy](Resources/en.lproj/Impressum.txt) · [Apache 2.0](LICENSE)
 
-Königsblau changes your saved Apple Preview signature from black to Royal Blue, Turquoise or Blue Black. Drop one or more signed PDFs on the app to create new copies next to the originals. All PDF processing stays on your Mac.
+Königsblau changes your saved Apple Preview signature from black to Royal Blue, Turquoise or Blue Black. Drop one or more signed PDFs on the app to create copies. If macOS requires permission, choose the output folder for the batch. All PDF processing stays on your Mac.
 
 For Apple Silicon Macs running macOS 13 or later. The app follows your macOS language preferences (English or German) and switches between Light and Dark Mode. The signature card and the chaptered video tutorial are available in both languages and appearances.
 
@@ -16,7 +16,7 @@ A 12.5-second intro shows how to choose an ink and drop a PDF. Select **Skip** o
 
 ## Recolor a PDF
 
-Use the same saved signature in Preview, press **⌘S**, choose an ink color in Königsblau and drop your PDFs on the window or app icon. Select a thumbnail to inspect a changed page. PDF copies can retain the original author, title and other metadata. Review the copy before sharing it.
+Use the same saved signature in Preview, press **⌘S**, choose an ink color in Königsblau and drop your PDFs on the window or app icon. Select a thumbnail to inspect a changed page. New copies omit the document information dictionary and document-level XMP metadata. Check content, comments and attachments for personal details before sharing. Keep the original for archival use.
 
 | Ink | File suffix |
 | --- | --- |

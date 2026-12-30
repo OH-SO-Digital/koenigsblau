@@ -55,3 +55,7 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Fund | In den drei farbigen Testkopien blieben die Angaben zu Autor, Titel und Betreff erhalten. | Beide Anleitungen weisen auf die Prüfung vor dem Teilen hin. |
 | 2026-12-30 | PO | Entscheidung | Offene Punkte der Prüfung zu Build 44 schließen und notarisiertes DMG liefern. | Repository privat halten. |
 | 2026-12-30 | Codex, Entwicklung | Annahme | Der bestehende Standardbranch bleibt bestehen. | Factory und die beiden automatischen Prüfläufe werden daran ausgerichtet. |
+| 2026-12-30 | Codex, Entwicklung | Antwort | Die ersten GitHub-Prüfungen auf dem privaten Standardbranch bestanden. | Die Vorgaben für weitere Änderungen werden gesondert geprüft. |
+| 2026-12-30 | Codex, Entwicklung | Fund | Die Sandbox erlaubt mitunter keine neue Datei neben einem übergebenen PDF. | Die App fragt im Stapel einmal pro Quellordner nach dem Ziel und speichert keine dauerhafte Berechtigung. |
+| 2026-12-30 | Codex, Entwicklung | Antwort | Dokumenteigenschaften und XMP auf Dokumentebene werden entfernt. | Anleitungen nennen verbleibende persönliche Informationen in Inhalt, Kommentaren und Anhängen. |
+| 2026-12-30 | Codex, Entwicklung | Antwort | Das klassische App-Symbol ist Teil des Projekts. | Der Build benötigt dafür keine lokale Installation mehr. |

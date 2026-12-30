@@ -56,7 +56,15 @@
             NSData *v=changes[i];
             refs.at(i.unsignedIntegerValue).replaceStreamData(std::string((const char *)v.bytes,v.length),QPDFObjectHandle::newNull(),QPDFObjectHandle::newNull());
         }
+        // Drop document properties and XMP on the new copy only. qpdf writes
+        // a fresh file without the now unreferenced metadata streams.
+        pdf.getTrailer().removeKey("/Info");
+        for (auto obj : pdf.getAllObjects()) {
+            if (obj.isStream()) obj = obj.getDict();
+            if (obj.isDictionary()) obj.removeKey("/Metadata");
+        }
         QPDFWriter writer(pdf);
+        writer.setPreserveUnreferencedObjects(false);
         writer.setOutputMemory(); writer.write();
         auto b=writer.getBufferSharedPointer();
         return [NSData dataWithBytes:b->getBuffer() length:b->getSize()];

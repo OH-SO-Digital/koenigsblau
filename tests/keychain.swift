@@ -13,7 +13,6 @@ import Security
         func insert(_ identity: [String:Any]) throws {
             var add = identity
             add[kSecValueData as String] = bytes
-            add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
             guard SecItemAdd(add as CFDictionary, nil) == errSecSuccess else {
                 throw Problem("Testeintrag konnte nicht angelegt werden.")
             }

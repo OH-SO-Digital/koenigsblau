@@ -388,6 +388,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    // Folder grants are shared only within the current batch. No bookmark is persisted.
+    private var outputFolders: [URL: URL] = [:]
+    private var cancelledFolders: Set<URL> = []
+
+    private func chooseOutputFolder(_ source: URL) throws -> URL {
+        if let folder = outputFolders[source] { return folder }
+        let cancelled = Problem(L("Speichern abgebrochen."))
+        guard !cancelledFolders.contains(source) else { throw cancelled }
+        let panel = NSOpenPanel()
+        panel.directoryURL = source
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = L("Ordner verwenden")
+        panel.message = L("Wähle den Ordner für die farbigen PDF-Kopien. Bestätige den vorgeschlagenen Ordner, um sie neben den Originalen zu speichern.")
+        guard panel.runModal() == .OK, let folder = panel.url else {
+            cancelledFolders.insert(source)
+            throw cancelled
+        }
+        outputFolders[source] = folder
+        return folder
+    }
+
     func enqueue(_ urls: [URL]) {
         window.makeKeyAndOrderFront(nil)
         guard !learning,let first=urls.first else {return}
@@ -464,7 +487,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateBatchStatus()
         for url in files {
             queue.addOperation { [weak self] in
-                let result=Result {try autoreleasepool {try Document(url).convert(url,profile:profile.hashes,ink:color)}}
+                let result = Result { try autoreleasepool {
+                    try Document(url).convert(url, profile: profile.hashes, ink: color) { [weak self] source in
+                        try DispatchQueue.main.sync {
+                            guard let self else { throw CancellationError() }
+                            return try self.chooseOutputFolder(source)
+                        }
+                    }
+                }}
                 DispatchQueue.main.async {
                     guard let self else {return}
                     self.pending-=1
@@ -485,6 +515,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if pending > 0 {
             status.stringValue = totalCount == 1 ? L("Verarbeitung läuft …") : L("PDF %ld von %ld wird verarbeitet …", totalCount - pending + 1, totalCount)
         } else {
+            outputFolders.removeAll()
+            cancelledFolders.removeAll()
             progress.stopAnimation(nil)
             resetButton.isEnabled = true
             if totalCount == 1 {

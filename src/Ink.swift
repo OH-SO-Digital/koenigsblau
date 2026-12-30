@@ -55,6 +55,9 @@ enum Profile {
         kSecClass as String:kSecClassGenericPassword,
         kSecAttrService as String:"app.unterschriftblau.profile.v2",
         kSecAttrAccount as String:"preview",
+        // Use the local login keychain and its app ACL. This Developer ID
+        // distribution has no provisioned Data Protection access group.
+        kSecUseDataProtectionKeychain as String:false,
         kSecAttrSynchronizable as String:false
     ]
     // A non-empty JSON null replaces the entire value when macOS permits
@@ -82,7 +85,6 @@ enum Profile {
         var status=SecItemUpdate(query as CFDictionary,values as CFDictionary)
         if status == errSecItemNotFound {
             var q=query; q[kSecValueData as String]=values[kSecValueData as String]
-            q[kSecAttrAccessible as String]=kSecAttrAccessibleWhenUnlockedThisDeviceOnly
             status=SecItemAdd(q as CFDictionary,nil)
         }
         guard status == errSecSuccess else { throw Problem(L("Speichern im Schlüsselbund fehlgeschlagen.")) }
@@ -275,7 +277,8 @@ final class Document {
         }
         if strokes.isEmpty {throw Problem(L("Keine passende Unterschrift gefunden. Füge in Apple Vorschau eine schwarze Unterschrift über „Unterschreiben“ ein und sichere das PDF mit ⌘S."))}
     }
-    func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal) throws -> [SavedPage] {
+    func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal,
+                 chooseFolder: ((URL) throws -> URL)? = nil) throws -> [SavedPage] {
         let hits=strokes.filter { $0.matches(profile) }
         if hits.isEmpty {throw Problem(L("Verwende genau die schwarze Unterschrift aus Apple Vorschau, die du auf der Signaturkarte benutzt hast."))}
         var changes=[NSNumber:Data]()
@@ -298,13 +301,38 @@ final class Document {
         }
         guard !pages.isEmpty else { throw Problem(L("Die geänderten Seiten konnten nicht zugeordnet werden.")) }
         let stem = url.deletingPathExtension().lastPathComponent + ink.fileSuffix
+        let parent = url.deletingLastPathComponent()
+        let file: URL
+        do {
+            file = try Self.save(data, stem: stem, in: parent)
+        } catch let error as POSIXError where [.EPERM, .EACCES, .EROFS].contains(error.code) {
+            guard let chooseFolder else { throw error }
+            file = try Self.save(data, stem: stem, in: chooseFolder(parent))
+        }
+        return pages.map { SavedPage(file:file, number:$0.0, total:after.pageCount, signatures:$0.1, ink:ink) }
+    }
+
+    // Create the file exclusively with private permissions before writing any PDF data.
+    private static func save(_ data: Data, stem: String, in directory: URL) throws -> URL {
         for n in 1...9999 {
-            let file=url.deletingLastPathComponent().appendingPathComponent(stem+(n==1 ? "" : "_\(n)")+".pdf")
-            do {
-                try data.write(to:file,options:.withoutOverwriting)
-                return pages.map { SavedPage(file:file, number:$0.0, total:after.pageCount, signatures:$0.1, ink:ink) }
+            let name = stem + (n == 1 ? "" : "_\(n)") + ".pdf"
+            let file = directory.appendingPathComponent(name)
+            let fd = open(file.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+            if fd < 0 {
+                let code = errno
+                if code == EEXIST { continue }
+                throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
             }
-            catch CocoaError.fileWriteFileExists {continue}
+            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            do {
+                try handle.write(contentsOf: data)
+                try handle.close()
+                return file
+            } catch {
+                try? handle.close()
+                try? FileManager.default.removeItem(at: file)
+                throw error
+            }
         }
         throw Problem(L("Kein freier Dateiname gefunden."))
     }

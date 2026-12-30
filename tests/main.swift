@@ -84,14 +84,14 @@ func fixture(_ extra: String = "", page: String = "", parent: String = "",
     return makePDF(objects)
 }
 
-func makePDF(_ objects:[String]) -> Data {
+func makePDF(_ objects:[String], trailer: String = "") -> Data {
     var pdf = "%PDF-1.4\n"
     var table = "xref\n0 \(objects.count+1)\n0000000000 65535 f \n"
     for (index,obj) in objects.enumerated() {
         table += String(format:"%010d 00000 n \n",pdf.utf8.count)
         pdf += "\(index+1) 0 obj\n\(obj)\nendobj\n"
     }
-    return Data((pdf + table + "trailer\n<< /Size \(objects.count+1) /Root 1 0 R >>\nstartxref\n\(pdf.utf8.count)\n%%EOF\n").utf8)
+    return Data((pdf + table + "trailer\n<< /Size \(objects.count+1) /Root 1 0 R \(trailer)>>\nstartxref\n\(pdf.utf8.count)\n%%EOF\n").utf8)
 }
 
 let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -123,6 +123,40 @@ precondition(field.acceptPDFs(from:board) && dropped == [url,invalid,multi])
 print("OK – AC-7 multi-file drop preserves order and filters images")
 board.releaseGlobally()
 print("OK – PDF drop accepted, image rejected")
+// AC-17. The synthetic input carries both document properties and XMP.
+let tagged = dir.appendingPathComponent("Source.pdf")
+let xmp = "<x:xmpmeta xmlns:x='adobe:ns:meta/'>Synthetic-XMP</x:xmpmeta>"
+let content = String(decoding: fixture(), as: UTF8.self).components(separatedBy: "4 0 obj\n")[1].components(separatedBy: "\nendobj")[0]
+let taggedBytes = makePDF([
+    "<< /Type /Catalog /Pages 2 0 R /Metadata 6 0 R >>",
+    "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /ColorSpace << /Cs1 /DeviceGray >> >> /Contents 4 0 R /Metadata 6 0 R >>",
+    content,
+    "<< /Author (Test Author) /Title (Test Title) /Subject (Test Subject) >>",
+    "<< /Type /Metadata /Subtype /XML /Length \(xmp.utf8.count) >>\nstream\n\(xmp)\nendstream"
+], trailer: "/Info 5 0 R ")
+try taggedBytes.write(to: tagged)
+func metadata(_ data: Data) -> [Bool] {
+    let doc = CGPDFDocument(CGDataProvider(data: data as CFData)!)!
+    return [doc.info != nil, CGPDFDictionaryGetStream(doc.catalog!, "Metadata", nil),
+            CGPDFDictionaryGetStream(doc.page(at: 1)!.dictionary!, "Metadata", nil)]
+}
+precondition(metadata(taggedBytes) == [true,true,true])
+let sourceWithMetadata = try Document(tagged)
+for ink in Ink.allCases {
+    let copy = try sourceWithMetadata.convert(tagged, profile: sourceWithMetadata.strokes[0].hashes, ink: ink)[0].file
+    let permissions = try FileManager.default.attributesOfItem(atPath: copy.path)[.posixPermissions] as! NSNumber
+    guard permissions.intValue & 0o077 == 0 else { print("AC-18: output is not owner-only"); exit(1) }
+    let bytes = try Data(contentsOf: copy)
+    guard metadata(bytes) == [false,false,false] else { print("AC-17: copy retained metadata"); exit(1) }
+}
+let taggedAfter = try Data(contentsOf: tagged)
+precondition(taggedAfter == taggedBytes)
+for dark in [false, true] {
+    let data = try Card.data(darkMode: dark)
+    precondition(metadata(data) == [false,false,false], "AC-17: card contains metadata")
+}
+print("OK – AC-17 document info, XMP, three inks, original, blank cards")
 let doc = try Document(url)
 do { _ = try doc.convert(url,profile:[]); fatalError("unknown profile") }
 catch { precondition(error.localizedDescription.contains("Apple Vorschau")) }

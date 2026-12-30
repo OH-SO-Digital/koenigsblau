@@ -25,7 +25,12 @@ enum Card {
         write(L("Richte die Schrift auf weißem Papier an der blauen Linie aus. Klicke auf „Fertig“."),22,41,10)
         write(L("Sichere mit Befehlstaste + S. Bestätige die Form in der App „Königsblau“."),22,17,11,true,blue)
         c.endPDFPage();c.closePDF()
-        return bytes as Data
+        // Quartz adds system and producer information to its PDF by default.
+        let card = InkPDF(data: bytes as Data)
+        guard card.problem.isEmpty, let clean = card.render([:]) else {
+            throw Problem(L("Die Signaturkarte konnte nicht erstellt werden."))
+        }
+        return clean
     }
     static var folder:URL {FileManager.default.temporaryDirectory.appendingPathComponent("app.koenigsblau.einrichtung",isDirectory:true)}
     static func create(darkMode: Bool = false) throws -> URL {
