@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var pending = 0
     var profile:StoredProfile?
     let root = NSView()
+    @MainActor private lazy var updates = Updates()
     let headerTitle=NSTextField(labelWithString:"")
     let drop = DropView()
     let previewImage = NSImageView()
@@ -56,6 +57,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setup()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        if let menu = NSApp.mainMenu?.items.first?.submenu {
+            updates.start(in: window, menu: menu)
+            menu.addItem(.separator())
+            menu.addItem(withTitle: "Königsblau beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        }
     }
 
     func setup() {
@@ -67,9 +73,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "Über Königsblau", action: #selector(about), keyEquivalent: "")
+        appMenu.addItem(withTitle: "Impressum und Datenschutz …", action: #selector(showLegal), keyEquivalent: "")
         appMenu.addItem(withTitle:"Anleitungsfilm ansehen",action:#selector(showGuide),keyEquivalent:"?")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Königsblau beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
         menu.addItem(appMenuItem)
         NSApp.mainMenu = menu
@@ -479,20 +485,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let build = info["CFBundleVersion"] as? String ?? "–"
         alert.informativeText = """
         Version \(version) (Build \(build))
-        Autor und Herausgeber
-        Matthias Schrader · © 2026
 
-        Die App verarbeitet PDFs lokal und speichert Prüfsummen und ein kleines Bild deiner Unterschrift im Schlüsselbund dieses Mac.
+        Anbieterin und Rechteinhaberin
+        © 2026 OH-SO Digital GmbH
+
+        Autor
+        Matthias Schrader
 
         Apache License 2.0
-        Die Lizenztexte enthalten die Bedingungen zu Gewährleistung und Haftung.
-
-        Enthält qpdf 12.4.4 (Apache 2.0) und libjpeg-turbo 3.2.2 (IJG, BSD und zlib).
+        Enthält qpdf, libjpeg-turbo und Sparkle.
         This software is based in part on the work of the Independent JPEG Group.
         """
-        alert.addButton(withTitle:"Schließen")
-        alert.addButton(withTitle:"Lizenzen anzeigen")
-        if alert.runModal() == .alertSecondButtonReturn {NSWorkspace.shared.open(Bundle.main.resourceURL!.appendingPathComponent("Lizenzen"))}
+        alert.addButton(withTitle: "Schließen")
+        alert.addButton(withTitle: "Impressum und Datenschutz")
+        alert.addButton(withTitle: "Lizenzen anzeigen")
+        switch alert.runModal() {
+        case .alertSecondButtonReturn: showLegal()
+        case .alertThirdButtonReturn:
+            if let url = Bundle.main.resourceURL {
+                NSWorkspace.shared.open(url.appendingPathComponent("Lizenzen"))
+            }
+        default: break
+        }
+    }
+
+    @objc func showLegal() {
+        let alert = NSAlert()
+        alert.messageText = "Impressum und Datenschutz"
+        guard let file = Bundle.main.url(forResource: "Impressum", withExtension: "txt"),
+              let body = try? String(contentsOf: file, encoding: .utf8) else {
+            alert.informativeText = "OH-SO Digital GmbH · hi@oh-so.com\nDas Impressum konnte nicht geladen werden."
+            alert.runModal()
+            return
+        }
+        let pane = NSScrollView(frame: NSRect(x: 0, y: 0, width: 440, height: 330))
+        pane.hasVerticalScroller = true
+        pane.drawsBackground = false
+        let text = NSTextView(frame: NSRect(origin: .zero, size: pane.contentSize))
+        text.isEditable = false
+        text.drawsBackground = false
+        text.autoresizingMask = [.width]
+        text.isVerticallyResizable = true
+        text.textContainer?.widthTracksTextView = true
+        text.textContainer?.lineFragmentPadding = 0
+        let content = NSMutableAttributedString()
+        for section in body.components(separatedBy: "\n\n") {
+            let lines = section.split(separator: "\n", maxSplits: 1)
+            guard lines.count == 2 else {
+                content.append(NSAttributedString(string: section + "\n\n", attributes: [.font: NSFont.systemFont(ofSize: 13)]))
+                continue
+            }
+            content.append(NSAttributedString(string: lines[0] + "\n", attributes: [.font: NSFont.boldSystemFont(ofSize: 13)]))
+            content.append(NSAttributedString(string: lines[1] + "\n\n", attributes: [.font: NSFont.systemFont(ofSize: 13)]))
+        }
+        content.addAttribute(.foregroundColor, value: NSColor.labelColor, range: NSRange(location: 0, length: content.length))
+        text.textStorage?.setAttributedString(content)
+        pane.documentView = text
+        alert.accessoryView = pane
+        alert.addButton(withTitle: "Schließen")
+        alert.runModal()
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard pending > 0 || learning else { return .terminateNow }

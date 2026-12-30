@@ -28,15 +28,22 @@ Auf einem Apple-Silicon-Mac mit Xcode Command Line Tools, Python 3, CMake, Ninja
     bash scripts/build.sh
     bash scripts/test.sh
 
-Der Build lädt die in scripts/deps.sh festgelegten Quellen, prüft SHA-256 und bindet qpdf und libjpeg-turbo statisch ein. Die letzte Ausgabezeile nennt den neuen App-Ordner. WORK kann auf ein absolutes Build-Verzeichnis zeigen. Die Tests verwenden synthetische PDF-Daten.
+Der Build prüft die SHA-256-Werte der Abhängigkeiten in scripts/deps.sh. Er bindet qpdf und libjpeg-turbo statisch ein und liefert Sparkle 2 als Framework mit. Die letzte Ausgabezeile nennt den neuen App-Ordner. WORK kann auf ein absolutes Build-Verzeichnis zeigen. Die Tests verwenden synthetische PDF-Daten.
 
 Das Installationsfenster wird von scripts/installer.sh mit uv und dmgbuild 2.0.0 erstellt. Es enthält die App und einen Link auf /Applications. PERSONAL_ICON kann beim lokalen Build auf eine eigene ICNS-Datei verweisen. Vor der Weitergabe die Nutzungsrechte des Icons prüfen.
 
 Für die Distribution SIGN_IDENTITY und NOTARY_PROFILE lokal für Developer ID und das bestehende Schlüsselbundprofil setzen. Nach Prüfung des App-Ordners bash scripts/release.sh mit dem Ordner als einzigem Argument ausführen. Das Skript übermittelt App und DMG zur Notarisierung an Apple. Das DMG liegt danach im neuen release-Unterordner des Build-Verzeichnisses.
 
-## Urheber und Lizenz
+## Updates
 
-Autor und Herausgeber ist Matthias Schrader. Copyright © 2026 Matthias Schrader.
+Private Builds fragen keine Updates ab. Bei öffentlichen Builds prüft Sparkle auf Wunsch die signierte Versionsliste. Die Anwendung sendet keine Nutzungsstatistiken. [Releases, Updates und Abrufzahlen](RELEASE.md) erklärt die einzelnen Schritte.
+
+## Anbieterin, Autor und Lizenz
+
+Anbieterin und Rechteinhaberin ist die OH-SO Digital GmbH, Hamburg. Autor ist Matthias Schrader. © 2026 OH-SO Digital GmbH.
+
+[Impressum und Datenschutz](Impressum.txt) sind auch im App-Menü offline verfügbar.
+
 Der eigene Code steht unter der [Apache License 2.0](LICENSE). [NOTICE](NOTICE) nennt die Fremdkomponenten. Die jeweiligen Lizenztexte liegen im App-Bundle unter Contents/Resources/Lizenzen.
 
 This software is based in part on the work of the Independent JPEG Group.

@@ -9,3 +9,9 @@ Die Vorschau wird nicht zum Signieren von Dokumenten verwendet. Die temporäre S
 Nur vertrauenswürdige PDFs verwenden. Die App läuft ohne App Sandbox. Die Prüfungen auf Verschlüsselung und digitale Signaturen ersetzen keine Signaturvalidierung. Dateien mit erkannten digitalen Signaturen werden übersprungen.
 
 Sicherheitshinweise vertraulich an den Repository-Inhaber richten. Ausschließlich synthetische Beispiele verwenden. Keine Originaldokumente, Unterschriften, Schlüssel, Profile oder personenbezogenen Logs in Issues, Git oder Build-Artefakte übernehmen.
+
+## Software-Updates
+
+Private Builds enthalten keine Feed-Adresse und starten Sparkle nicht. Öffentliche Builds erlauben eine manuelle und nach Zustimmung eine tägliche Update-Suche über GitHub Releases. GitHub erhält dabei technische Verbindungsdaten wie die IP-Adresse. Die App sendet kein Systemprofil und enthält weder Zugangsdaten noch Tracking-IDs. Dokumente, Dateinamen, Schlüsselbundprofile und Signaturen werden nicht übermittelt.
+
+Der öffentliche Prüfschlüssel liegt in der App. Der private Sparkle-Schlüssel bleibt im Schlüsselbund des Release-Macs. Sparkle prüft die Signatur der Versionsliste, die Bundle-ID und die Signatur des Archivs vor dem Entpacken. Das Release-Skript signiert die eingebetteten Komponenten, die App und das DMG und prüft beide Notarisierungstickets. [Ablauf und Grenzen der Abrufzahlen](RELEASE.md).

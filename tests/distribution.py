@@ -1,0 +1,37 @@
+"""AC-9 through AC-11. Inspect a built bundle without accessing any profiles."""
+import base64
+from pathlib import Path
+import plistlib
+import sys
+
+root = Path(__file__).resolve().parents[1]
+app = Path(sys.argv[1]) / "Contents"
+resources = app / "Resources"
+info = plistlib.loads((app / "Info.plist").read_bytes())
+company = "OH-SO Digital GmbH"
+assert company in info["NSHumanReadableCopyright"], "AC-9: rights holder missing in Finder"
+legal = (resources / "Impressum.txt").read_text()
+assert legal == (root / "Impressum.txt").read_text()
+for text in [company, "Matthias Schrader", "Harkortstraße 95", "22765 Hamburg",
+             "hi@oh-so.com", "Amtsgericht Hamburg", "HRB 181942", "DE364225367",
+             "Geschäftsführung", "Apache License 2.0"]:
+    assert text in legal, text
+for name in ["NOTICE", "LICENSE"]:
+    assert (resources / "Lizenzen" / name).read_bytes() == (root / name).read_bytes()
+assert company in (root / "NOTICE").read_text()
+assert b"Permission is hereby granted" in (resources / "Lizenzen/Sparkle-LICENSE.txt").read_bytes()
+assert "Impressum und Datenschutz" in (root / "src/main.swift").read_text()
+print("OK – AC-9 legal information, author and bundled licenses")
+
+assert (app / "Frameworks/Sparkle.framework/Sparkle").is_file()
+assert len(base64.b64decode(info["SUPublicEDKey"], validate=True)) == 32
+for key in ["SURequireSignedFeed", "SUVerifyUpdateBeforeExtraction", "SURequireFeedBundleIdentifier"]:
+    assert info[key] is True, key
+for key in ["SUSendProfileInfo", "SUAllowsAutomaticUpdates", "SUAutomaticallyUpdate"]:
+    assert info[key] is False, key
+if sys.argv[2] == "1":
+    assert info["SUFeedURL"] == "https://github.com/OH-SO-Digital/koenigsblau/releases/latest/download/appcast.xml"
+    assert "SUEnableAutomaticChecks" not in info  # Sparkle asks on second launch.
+else:
+    assert sys.argv[2] == "0" and "SUFeedURL" not in info, "AC-10: private build reached public channel"
+print("OK – AC-10 signed updates, correct channel, no silent installs or profiling")

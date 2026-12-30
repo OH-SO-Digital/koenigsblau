@@ -10,7 +10,7 @@ code_paths: [src, tests]      # beim Onboarding bestätigen
 package_manager: none         # npm | pnpm | uv
 test_command: bash scripts/build.sh && bash scripts/test.sh
 owner: "@mattesmattes"        # CODEOWNERS-Eintrag für Harness-Dateien
-ownership: privat             # oh-so | kunde:<name> | privat (ADR-0006)
+ownership: oh-so              # oh-so | kunde:<name> | privat (ADR-0006)
 exposure: privat              # wer das Repo sehen darf
 deploy_access: team
-host: github:mattesmattes     # wo es liegt
+host: github:OH-SO-Digital    # wo es liegt

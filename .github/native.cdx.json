@@ -3,6 +3,7 @@
   "specVersion": "1.5",
   "version": 1,
   "components": [
+    {"type":"library","name":"Sparkle","version":"2.11.2","purl":"pkg:github/sparkle-project/Sparkle@2.11.2"},
     {"type":"library","name":"qpdf","version":"12.4.4","purl":"pkg:github/qpdf/qpdf@v12.4.4"},
     {"type":"library","name":"libjpeg-turbo","version":"3.2.2","purl":"pkg:github/libjpeg-turbo/libjpeg-turbo@3.2.2"}
   ]

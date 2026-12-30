@@ -18,3 +18,7 @@ audience: tech
 - AC-7: Ein gemeinsamer Drop oder das Öffnen mehrerer PDFs verarbeitet jede Datei einmal. Nicht passende Dateien haben keine Vorschau und verhindern keine weiteren Kopien. Die Zusammenfassung nennt die Anzahl der erfolgreichen Dateien im Stapel.
 
 - AC-8: Die gewählte Tinte aktualisiert sofort die gespeicherte Unterschrift im Hauptfenster, ihre Beschriftung und die angekündigte Dateiendung. Blauschwarz ist leicht aufgehellt. Die Kopien erhalten je nach Farbe die englische Endung _sig_blue.pdf, _sig_turquoise.pdf oder _sig_dark_blue.pdf. Gleichnamige Kopien werden pro Farbe nummeriert. Die gespeicherte Vorlage und frühere Ausgaben bleiben unverändert.
+
+- AC-9: „Über Königsblau“, das offline verfügbare Impressum, Finder und Repository nennen OH-SO Digital GmbH als Rechteinhaberin. Matthias Schrader bleibt Autor. Lizenz und Fremdhinweise liegen der App bei.
+- AC-10: Private Builds starten keinen Updater. Bei öffentlichen Builds kann man die Suche ein- und ausschalten oder manuell auslösen. Ein verfügbarer neuer Build erscheint dezent in der Titelleiste. Sparkle prüft Feed und Update vor dem Entpacken. Keine stille Installation, kein Systemprofil.
+- AC-11: Das Release trennt DMG, Update-ZIP und signierten Feed. Getrennte GitHub-Zähler messen Abrufe, ohne Nutzer oder Dokumente zu erfassen.

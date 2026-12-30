@@ -1,8 +1,11 @@
 Königsblau 2.3
-Autor und Herausgeber: Matthias Schrader
-Copyright © 2026 Matthias Schrader
+Autor: Matthias Schrader
+Anbieterin und Rechteinhaberin: OH-SO Digital GmbH
+Copyright © 2026 OH-SO Digital GmbH
 Licensed under the Apache License, Version 2.0. See LICENSE.
 
 Enthält qpdf 12.4.4 (Apache-2.0, siehe qpdf-NOTICE.md) und
 libjpeg-turbo 3.2.2 (siehe libjpeg-LICENSE.md und README.ijg).
 This software is based in part on the work of the Independent JPEG Group.
+
+Sparkle 2.11.2 (MIT und enthaltene Fremdkomponenten, siehe Sparkle-LICENSE.txt).

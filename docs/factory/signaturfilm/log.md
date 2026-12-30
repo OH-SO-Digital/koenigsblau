@@ -30,3 +30,10 @@ audience: tech
 | 2026-12-30 | Codex, Entwicklung | Entscheidung | Englische Zusätze blue, turquoise und dark_blue. Blauschwarz auf #274061 aufgehellt. | geändert |
 | 2026-12-30 | Codex, Entwicklung | Fund | Build 37 nummerierte auch türkise Kopien mit dem Zusatz blue. | Im Regressionstest mit einer künstlichen Form reproduziert. |
 | 2026-12-30 | Codex, Entwicklung | Antwort | AC-8 mit drei Tinten und einem Wechsel während der Stapelverarbeitung geprüft. | Farbe in Vorschau und Menü stimmt überein. PDF-Farbe, Endung, Nummerierung und unveränderte Kontur bestätigt. |
+| 2026-12-30 | PO | Entscheidung | OH-SO Digital GmbH als Rechteinhaberin nennen. Apache 2.0 und vorerst private Bereitstellung bei OH-SO. | AC-9 |
+| 2026-12-30 | Codex, Entwicklung | Fund | Laut https://oh-so.com/de/legal/imprint ist die Gesellschaft im Amtsgericht Hamburg unter HRB 181942 eingetragen. Das bisherige Repository liegt im persönlichen Konto. | Neues privates Repository OH-SO-Digital/koenigsblau angelegt. |
+| 2026-12-30 | PO | Frage | Lassen sich Updates einfach installieren und die Nutzung datensparsam messen? | AC-10 und AC-11 |
+| 2026-12-30 | Codex, Entwicklung | Fund | Der Test mit Build 38 fand noch den bisherigen Rechteinhaber in den Finder-Informationen. | In Build 39 stimmen Impressum, NOTICE und Finder überein. |
+| 2026-12-30 | Codex, Entwicklung | Entscheidung | GitHub zählt DMG, Versionsliste und ZIP getrennt. Keine Nutzerkennung und keine Telemetrie. | Privater Build hat keinen Feed. |
+| 2026-12-30 | PO | Frage | Wie lassen sich Wartung und Update-Freigabe trennen? | Schritte und Mail-Abonnement in RELEASE.md dokumentiert. |
+| 2026-12-30 | Codex, Entwicklung | Antwort | AC-10 mit AppKit und AC-11 mit dem lokalen Schlüsselbund geprüft. | Private Builds blockieren den Feed. Sparkle bestätigt die signierte Versionsliste und die Signatur der ZIP-Datei für Build 39. Kein öffentlicher Rollout. |

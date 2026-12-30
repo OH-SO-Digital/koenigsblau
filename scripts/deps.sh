@@ -14,3 +14,8 @@ cmake -S libjpeg-turbo-3.2.2 -B jb -G Ninja -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -
 cmake --build jb --target jpeg-static -j 6
 cmake -S qpdf-12.4.4 -B qb -G Ninja -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DREQUIRE_CRYPTO_NATIVE=ON -DUSE_IMPLICIT_CRYPTO=OFF -DDEFAULT_CRYPTO=native -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-I\"$PWD/jb\" -I\"$PWD/libjpeg-turbo-3.2.2/src\""
 cmake --build qb --target libqpdf -j 6
+
+fetch Sparkle-2.11.2.tar.xz https://github.com/sparkle-project/Sparkle/releases/download/2.11.2/Sparkle-2.11.2.tar.xz 5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528
+mkdir -p sparkle
+tar -xf Sparkle-2.11.2.tar.xz -C sparkle Sparkle.framework LICENSE bin
+codesign --verify --deep --strict sparkle/Sparkle.framework
