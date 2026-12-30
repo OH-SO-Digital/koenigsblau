@@ -10,11 +10,23 @@ struct Problem: LocalizedError {
 }
 
 struct StoredProfile: Codable {
+    struct Initials: Codable {
+        let hashes: Set<Data>
+        let preview: Data
+    }
+    // Missing in earlier versions. Keep the signature fields at their original keys.
+    var initials: Initials? = nil
     let hashes:Set<Data>
     let preview:Data?
     var image:NSImage? {preview.flatMap { NSImage(data:$0) }}
     // Reuse the alpha of existing profiles without rewriting the user's Keychain item.
     func image(in ink: Ink) -> NSImage? {
+        Self.tinted(image, in: ink)
+    }
+    func initialsImage(in ink: Ink) -> NSImage? {
+        Self.tinted(initials.flatMap { NSImage(data: $0.preview) }, in: ink)
+    }
+    private static func tinted(_ image: NSImage?, in ink: Ink) -> NSImage? {
         guard let image else { return nil }
         return NSImage(size: image.size, flipped: false) { rect in
             image.draw(in: rect)
@@ -31,16 +43,17 @@ struct StoredProfile: Codable {
 }
 
 extension StoredProfile {
-    init(_ stroke:Stroke) throws {
-        guard let bitmap=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:320,pixelsHigh:88,
+    init(_ stroke:Stroke, compact: Bool = false) throws {
+        let width = compact ? 136 : 320
+        guard let bitmap=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:width,pixelsHigh:88,
             bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,
             bytesPerRow:0,bitsPerPixel:0),let c=NSGraphicsContext(bitmapImageRep:bitmap)?.cgContext else {
             throw Problem(L("Vorschaubild konnte nicht erstellt werden."))
         }
-        c.clear(CGRect(x:0,y:0,width:320,height:88))
+        c.clear(CGRect(x:0,y:0,width:width,height:88))
         let bounds=stroke.shape.boundingBox
-        let scale=min(312/bounds.width,80/bounds.height)
-        c.translateBy(x:160,y:44);c.scaleBy(x:scale,y:scale)
+        let scale=min(CGFloat(width-8)/bounds.width,80/bounds.height)
+        c.translateBy(x:CGFloat(width)/2,y:44);c.scaleBy(x:scale,y:scale)
         c.translateBy(x:-bounds.midX,y:-bounds.midY)
         c.addPath(stroke.shape);c.setFillColor(Ink.royal.color.cgColor);c.fillPath()
         guard let png=bitmap.representation(using:.png,properties:[:]) else {
@@ -250,6 +263,7 @@ struct SavedPage: Hashable, Identifiable {
     let file: URL
     let number, total, signatures: Int
     let ink: Ink
+    var initials: Int = 0
     var id: Self { self }
 
     func thumbnail(size: CGFloat) -> NSImage? {
@@ -261,9 +275,12 @@ struct SavedPage: Hashable, Identifiable {
 final class Document {
     let pdf:InkPDF, input:Data
     var strokes=[Stroke]()
-    init(_ url:URL) throws {
+    convenience init(_ url:URL) throws {
         guard url.isFileURL, url.pathExtension.lowercased()=="pdf" else {throw Problem(L("Bitte eine PDF-Datei wählen."))}
-        input=try Data(contentsOf:url)
+        try self.init(data: Data(contentsOf:url))
+    }
+    init(data: Data) throws {
+        input=data
         pdf=InkPDF(data:input)
         if !pdf.problem.isEmpty {throw Problem(L(pdf.problem))}
         let regex=try NSRegularExpression(pattern:#"(?<!\S)q\s+/Cs[0-9]+\s+cs\s+0\s+sc\s+([0-9.+\-\smlch]++)f\s+Q(?!\S)"#)
@@ -277,14 +294,32 @@ final class Document {
         }
         if strokes.isEmpty {throw Problem(L("Keine passende Unterschrift gefunden. Füge in Apple Vorschau eine schwarze Unterschrift über „Unterschreiben“ ein und sichere das PDF mit ⌘S."))}
     }
-    func convert(_ url:URL, profile:Set<Data>, ink:Ink = .royal,
+    // Keep the original bridged NSData untouched across independent edits.
+    func editableStream(_ index: Int) -> Data {
+        Data([UInt8](pdf.streams[index]))
+    }
+
+    func convert(_ url:URL, profile:Set<Data>, initials:Set<Data>? = nil, ink:Ink = .royal,
                  chooseFolder: ((URL) throws -> URL)? = nil) throws -> [SavedPage] {
-        let hits=strokes.filter { $0.matches(profile) }
+        // Keep both comparisons independent. A partial match on each is insufficient.
+        var signaturesByStream = [Int:Int]()
+        var initialsByStream = [Int:Int]()
+        let hits = strokes.filter { stroke in
+            if stroke.matches(profile) {
+                signaturesByStream[stroke.index,default:0] += 1
+            } else if let initials, stroke.matches(initials) {
+                initialsByStream[stroke.index,default:0] += 1
+            } else { return false }
+            return true
+        }
+        if hits.isEmpty, initials != nil {
+            throw Problem(L("Weder die Unterschrift noch das Kürzel deiner Signaturkarte wurde gefunden."))
+        }
         if hits.isEmpty {throw Problem(L("Verwende genau die schwarze Unterschrift aus Apple Vorschau, die du auf der Signaturkarte benutzt hast."))}
         var changes=[NSNumber:Data]()
         for hit in hits.reversed() {
             let key=NSNumber(value:hit.index)
-            var stream=changes[key] ?? pdf.streams[hit.index]
+            var stream=changes[key] ?? editableStream(hit.index)
             stream.replaceSubrange(hit.range.location..<NSMaxRange(hit.range),with:hit.blue(ink))
             changes[key]=stream
         }
@@ -294,10 +329,10 @@ final class Document {
             guard let a=before.page(at:i),let b=after.page(at:i),a.string==b.string,
                   a.bounds(for:.mediaBox).equalToApprox(b.bounds(for:.mediaBox)),a.rotation==b.rotation else {throw Problem(L("Text oder Seitenformat weicht ab."))}
         }
-        let counts = Dictionary(grouping: hits, by: \.index).mapValues(\.count)
-        let pages = pdf.pageStreams.enumerated().compactMap { index, streams -> (Int, Int)? in
-            let count = streams.reduce(0) { $0 + counts[$1.intValue, default: 0] }
-            return count > 0 ? (index + 1, count) : nil
+        let pages = pdf.pageStreams.enumerated().compactMap { index, streams -> (Int, Int, Int)? in
+            let signatures = streams.reduce(0) { $0 + signaturesByStream[$1.intValue,default:0] }
+            let initials = streams.reduce(0) { $0 + initialsByStream[$1.intValue,default:0] }
+            return signatures + initials > 0 ? (index + 1, signatures, initials) : nil
         }
         guard !pages.isEmpty else { throw Problem(L("Die geänderten Seiten konnten nicht zugeordnet werden.")) }
         let stem = url.deletingPathExtension().lastPathComponent + ink.fileSuffix
@@ -309,7 +344,7 @@ final class Document {
             guard let chooseFolder else { throw error }
             file = try Self.save(data, stem: stem, in: chooseFolder(parent))
         }
-        return pages.map { SavedPage(file:file, number:$0.0, total:after.pageCount, signatures:$0.1, ink:ink) }
+        return pages.map { SavedPage(file:file, number:$0.0, total:after.pageCount, signatures:$0.1, ink:ink, initials:$0.2) }
     }
 
     // Create the file exclusively with private permissions before writing any PDF data.

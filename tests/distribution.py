@@ -16,6 +16,20 @@ for text in [company, "Matthias Schrader", "Harkortstraße 95", "22765 Hamburg",
              "hi@oh-so.com", "Amtsgericht Hamburg", "HRB 181942", "DE364225367",
              "Geschäftsführung", "Apache License 2.0"]:
     assert text in legal, text
+# AC-20: check the resources the user can open in the delivered application.
+
+def test_ac20_project_links():
+    repository = "https://github.com/OH-SO-Digital/koenigsblau"
+    for locale in ("de", "en"):
+        notice = (resources / f"{locale}.lproj/Impressum.txt").read_text()
+        assert repository in notice.splitlines()[:14], f"AC-20: {locale} repository missing above the fold"
+    assert repository in (resources / "Lizenzen/NOTICE").read_text()
+    shortcut = next((resources / "Lizenzen").glob("*.webloc"))
+    assert plistlib.loads(shortcut.read_bytes()) == {"URL": repository}
+
+
+test_ac20_project_links()
+print("OK – AC-20 project link in both notices and licenses")
 for name in ["NOTICE", "LICENSE"]:
     assert (resources / "Lizenzen" / name).read_bytes() == (root / name).read_bytes()
 assert company in (root / "NOTICE").read_text()

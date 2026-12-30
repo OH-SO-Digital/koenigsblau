@@ -17,6 +17,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let headerTitle=NSTextField(labelWithString:"")
     let drop = DropView()
     let previewImage = SignaturePreview()
+    let initialsImage = SignaturePreview()
+    let previewRow = NSStackView()
+    let separator = NSBox()
     let guideButton = NSButton()
     let setupState=SetupState()
     lazy var onboarding = NSHostingView(rootView: SetupView(state:setupState,
@@ -48,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let sheet=movieSheet {window.endSheet(sheet);movieSheet=nil}
     }
     func notifySetup(_ text:String) {
-        if profile==nil {setupState.message=text} else {
+        if profile==nil || setupState.editing {setupState.message=text} else {
             log.string=text
             fitMainWindow()
         }
@@ -58,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let intro=NSTextField(wrappingLabelWithString:"")
     let dropTitle=NSTextField(labelWithString:"")
     let dropHint=NSTextField(labelWithString:"")
+    let foot=NSTextField(wrappingLabelWithString:"")
     let resetButton=NSButton()
     var learning=false
     var savedCount = 0
@@ -85,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: L("Über Königsblau"), action: #selector(about), keyEquivalent: "")
+        appMenu.addItem(withTitle: L("Signaturkarte bearbeiten …"),action:#selector(editCard),keyEquivalent:"")
         appMenu.addItem(withTitle: L("Impressum und Datenschutz …"), action: #selector(showLegal), keyEquivalent: "")
         appMenu.addItem(withTitle: L("Kurzfilm ansehen"), action: #selector(showIntro), keyEquivalent: "")
         appMenu.addItem(withTitle:L("Anleitungsfilm ansehen"),action:#selector(showGuide),keyEquivalent:"?")
@@ -143,7 +148,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         previewImage.imageScaling = .scaleProportionallyUpOrDown
         previewImage.widthAnchor.constraint(equalToConstant:240).isActive=true
         previewImage.heightAnchor.constraint(equalToConstant:66).isActive=true
-        let dropStack=NSStackView(views:[previewImage,dropTitle,dropHint])
+        initialsImage.imageScaling = .scaleProportionallyUpOrDown
+        initialsImage.widthAnchor.constraint(equalToConstant:102).isActive = true
+        initialsImage.heightAnchor.constraint(equalToConstant:66).isActive = true
+        separator.boxType = .separator
+        separator.widthAnchor.constraint(equalToConstant:1).isActive = true
+        separator.heightAnchor.constraint(equalToConstant:44).isActive = true
+        previewRow.orientation = .horizontal
+        previewRow.alignment = .centerY
+        previewRow.spacing = 14
+        for view in [previewImage,separator,initialsImage] { previewRow.addArrangedSubview(view) }
+        let dropStack=NSStackView(views:[previewRow,dropTitle,dropHint])
         dropStack.orientation = .vertical
         dropStack.spacing = 6
         dropStack.translatesAutoresizingMaskIntoConstraints = false
@@ -217,7 +232,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         scroll.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         scroll.heightAnchor.constraint(equalToConstant: 65).isActive = true
 
-        let foot = NSTextField(wrappingLabelWithString: L("Nur die auf der Karte gelernte schwarze Unterschrift aus Apple Vorschau wird eingefärbt. Nutze dafür „Unterschreiben“. Andere Apps, Scans, Fotos und digital signierte PDFs werden nicht unterstützt."))
         foot.font = .systemFont(ofSize: 11)
         foot.textColor = .secondaryLabelColor
         stack.addArrangedSubview(foot)
@@ -245,15 +259,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification:Notification) {endCard()}
     @objc func stopCard() {
         guard !learning else {return}
-        endCard();setupState.message="";refresh()
+        finishCard()
     }
+    private func finishCard() {
+        endCard()
+        setupState.message=""
+        setupState.editing=false
+        setupState.hadInitials=false
+        setupState.includeInitials=false
+        refresh()
+    }
+    @objc func editCard() {
+        guard pending == 0, !learning, window.attachedSheet == nil else { return }
+        setupState.showIntro = false
+        guard let profile else { return }
+        if profile.preview == nil { openCard(); return }
+        guard cardURL == nil else { return }
+        setupState.message = ""
+        setupState.editing = true
+        setupState.hadInitials = profile.initials != nil
+        setupState.includeInitials = setupState.hadInitials
+        refresh()
+    }
+
+    private func removeInitials() {
+        guard var saved = profile, saved.initials != nil, cardURL == nil else { return }
+        let alert = NSAlert()
+        alert.messageText = L("Wirklich löschen?")
+        alert.informativeText = L("Nur das Kürzel wird aus Königsblau entfernt. Deine Unterschrift und deine PDFs bleiben erhalten.")
+        let cancel = alert.addButton(withTitle:L("Abbrechen"))
+        cancel.keyEquivalent = "\u{1b}"
+        alert.window.defaultButtonCell = cancel.cell as? NSButtonCell
+        alert.addButton(withTitle:L("Kürzel löschen")).hasDestructiveAction = true
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+        do {
+            saved.initials = nil
+            try Profile.save(saved)
+            profile = saved
+            results.clear()
+            stopCard()
+        } catch { notifySetup(error.localizedDescription) }
+    }
+
     @objc func openCard() {
-        guard !learning,profile?.image==nil else {return}
+        guard !learning, pending == 0, profile?.image == nil || setupState.editing else { return }
+        if setupState.removingInitials { removeInitials(); return }
+        guard !setupState.editing || setupState.includeInitials else { return }
         setupState.message=""
         do {
             guard let preview=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Preview") else {throw Problem(L("Apple Vorschau ist zum Einrichten erforderlich."))}
             if cardURL==nil {
-                let file=try Card.create(darkMode: window.effectiveAppearance.usesDarkColors)
+                let file=try Card.create(darkMode: window.effectiveAppearance.usesDarkColors,
+                                         includeInitials: setupState.includeInitials, addingOnly: setupState.editing)
                 cardURL=file;lastCard=try Data(contentsOf:file)
             }
             guard let file=cardURL else {return}
@@ -271,7 +328,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {endCard();refresh();notifySetup(error.localizedDescription)}
     }
     func checkCard() {
-        guard !learning,profile?.image==nil,let url=cardURL,let data=try? Data(contentsOf:url),!data.isEmpty,data != lastCard else {return}
+        guard !learning,let url=cardURL,let data=try? Data(contentsOf:url),!data.isEmpty,data != lastCard else {return}
         if data != lastRead {lastRead=data;return}
         lastCard=data;lastRead=nil
         enqueue([url])
@@ -279,15 +336,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func refresh() {
         let waiting=cardURL != nil
         setupState.waiting=waiting
-        let content:NSView = profile==nil ? onboarding : root
+        let configuring = profile == nil || setupState.editing
+        let content:NSView = configuring ? onboarding : root
         if window.contentView !== content {
             window.contentView=content
-            if profile == nil { window.setContentSize(NSSize(width:620,height:486)) }
+            if configuring { window.setContentSize(NSSize(width:620,height:500)) }
         }
-        guard profile != nil else {return}
+        guard !configuring else {return}
         updateColor()
         let hasPreview = previewImage.image != nil
-        previewImage.isHidden = !hasPreview
+        previewRow.isHidden = !hasPreview
         cardRow.isHidden = hasPreview
         cardButton.isHidden = hasPreview
         cancelCard.isHidden = !waiting
@@ -314,12 +372,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func updateColor() {
         previewImage.image = profile?.image(in: ink)
+        initialsImage.image = profile?.initialsImage(in: ink)
+        let hasInitials = initialsImage.image != nil
+        initialsImage.isHidden = !hasInitials
+        separator.isHidden = !hasInitials
+        initialsImage.setAccessibilityLabel(L("Kürzel"))
         let label = L("Deine Unterschrift in %@", ink.title)
         previewImage.setAccessibilityLabel(label)
         dropHint.stringValue = previewImage.image == nil
             ? L("Version 2.2 speicherte nur Prüfsummen. Ergänze das Bild mit der Karte.")
             : L("%@ · Ausgabefarbe oben wählen", label)
         intro.stringValue = L("Unterschreibe deine PDFs in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere sie mit ⌘S. Die Kopien enden auf %@.pdf.", ink.fileSuffix)
+        foot.stringValue = L("Nur die auf der Karte gelernte schwarze Unterschrift aus Apple Vorschau wird eingefärbt. Nutze dafür „Unterschreiben“. Andere Apps, Scans, Fotos und digital signierte PDFs werden nicht unterstützt.")
+        if hasInitials {
+            dropHint.stringValue = L("Unterschrift und Kürzel in %@",ink.title)
+            intro.stringValue = L("Setze deine Unterschrift oder dein Kürzel in Apple Vorschau ein. Sichere mit ⌘S und ziehe die PDFs hierher. Die Kopien enden auf %@.pdf.",ink.fileSuffix)
+            foot.stringValue = L("Königsblau färbt nur die beiden gespeicherten schwarzen Zeichen aus „Unterschreiben“ in Apple Vorschau. Scans, Fotos und digital signierte PDFs werden nicht unterstützt.")
+        }
+        let deletion = hasInitials ? L("Unterschrift und Kürzel löschen") : L("Unterschrift löschen")
+        resetButton.toolTip = deletion
+        resetButton.setAccessibilityLabel(deletion)
         updatePickerColors()
     }
     func updatePickerColors() {
@@ -353,10 +425,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.alertStyle = .warning
         alert.messageText=L("Wirklich löschen?")
         alert.informativeText=L("Deine importierte Unterschrift wird aus der App „Königsblau“ entfernt. Das Vorschaubild und die Prüfsummen werden aus dem lokalen Schlüsselbund gelöscht. Deine Unterschrift in Apple Vorschau und deine PDFs bleiben erhalten.")
+        let both = profile?.initials != nil
+        if both {
+            alert.informativeText = L("Unterschrift und Kürzel werden aus dem lokalen Schlüsselbund entfernt. Apple Vorschau und deine PDFs bleiben unverändert.")
+        }
         let cancel=alert.addButton(withTitle:L("Abbrechen"))
         cancel.keyEquivalent="\u{1b}"
         alert.window.defaultButtonCell=cancel.cell as? NSButtonCell
-        let delete=alert.addButton(withTitle:L("Unterschrift löschen"))
+        let delete=alert.addButton(withTitle:both ? L("Unterschrift und Kürzel löschen") : L("Unterschrift löschen"))
         delete.hasDestructiveAction=true
         delete.keyEquivalent=""
         do {
@@ -365,6 +441,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             results.clear()
             profile=nil
             previewImage.image=nil
+            initialsImage.image=nil
+            setupState.includeInitials=false
+            setupState.editing=false
+            setupState.hadInitials=false
             log.string=""
             savedCount=0
             setupState.message=""
@@ -415,9 +495,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.makeKeyAndOrderFront(nil)
         guard !learning,let first=urls.first else {return}
         if first == cardURL {
+            // Use the exact bytes accepted by the file watcher, even when Preview saves again.
+            guard let snapshot = lastCard else { return }
             learning=true
+            let includeInitials = setupState.includeInitials
+            let existing = profile
             queue.addOperation { [weak self] in
-                let result=Result {try Document(first).strokes}
+                let result=Result {try Card.enroll(snapshot,includeInitials:includeInitials,existing:existing)}
                 DispatchQueue.main.async {
                     guard let self else {return}
                     defer {self.learning=false}
@@ -425,15 +509,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.closeGuide()
                     self.refresh()
                     do {
-                        let candidates=try result.get()
-                        let matches=candidates.filter { candidate in
-                            guard let old=self.profile else {return true}
-                            return candidate.matches(old.hashes)
-                        }
-                        guard matches.count==1,let candidate=matches.first else {
-                            throw Problem(matches.isEmpty ? L("Diese Form passt nicht zum Profil. Verwende dieselbe gespeicherte Unterschrift aus Vorschau.") : L("Bitte füge genau eine Unterschrift in die Karte ein und sichere erneut mit ⌘S."))
-                        }
-                        let proposed=try StoredProfile(candidate)
+                        let proposed=try result.get()
                         guard let image=proposed.image(in: self.ink) else {throw Problem(L("Vorschaubild fehlt."))}
                         NSApp.activate(ignoringOtherApps:true)
                         self.window.makeKeyAndOrderFront(nil)
@@ -441,20 +517,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         panel.messageText=L("Ist das deine Unterschrift?")
                         panel.informativeText=L("Die App speichert Prüfsummen und dieses kleine Vorschaubild im lokalen Schlüsselbund. Das Bild ist im App-Fenster sichtbar. Mit dem Papierkorb im blauen Feld löschst du beides.")
                         let view=SignaturePreview(image:image)
-                        view.frame=NSRect(x:0,y:0,width:320,height:88)
-                        panel.accessoryView=view
-                        panel.addButton(withTitle:L("Unterschrift übernehmen"))
+                        view.frame=NSRect(x:0,y:0,width:240,height:66)
+                        if let mark = proposed.initialsImage(in: self.ink) {
+                            panel.messageText = L("Unterschrift und Kürzel übernehmen?")
+                            panel.informativeText = L("Prüfe beide Zeichen. Königsblau speichert ihre Vorschaubilder und Prüfsummen im lokalen Schlüsselbund.")
+                            let pair = NSView(frame:NSRect(x:0,y:0,width:354,height:66))
+                            let initials = SignaturePreview(image:mark)
+                            initials.frame = NSRect(x:252,y:0,width:102,height:66)
+                            pair.addSubview(view)
+                            pair.addSubview(initials)
+                            panel.accessoryView = pair
+                            panel.addButton(withTitle:L("Beide übernehmen"))
+                        } else {
+                            panel.accessoryView=view
+                            panel.addButton(withTitle:L("Unterschrift übernehmen"))
+                        }
                         panel.addButton(withTitle:L("Karte korrigieren"))
                         guard panel.runModal() == .alertFirstButtonReturn else {
                             self.notifySetup(L("Ändere die Karte in Vorschau und sichere erneut mit ⌘S."))
                             return
                         }
-                        guard self.cardURL==first, let current=try? Data(contentsOf:first),current==self.lastCard else {
-                            throw Problem(L("Die Karte wurde geändert. Bitte prüfe die neue Form."))
-                        }
+                        guard self.cardURL == first else { return }
+                        try Card.validateSnapshot(snapshot, at: first)
                         try Profile.save(proposed)
                         self.results.clear()
-                        self.endCard();self.profile=proposed;self.refresh()
+                        self.profile=proposed;self.finishCard()
                     } catch {
                         NSApp.activate(ignoringOtherApps:true)
                         self.window.makeKeyAndOrderFront(nil)
@@ -466,6 +553,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         NSApp.activate(ignoringOtherApps:true)
+        guard !setupState.editing, cardURL == nil else {
+            notifySetup(L("Schließe zuerst die Einrichtung ab oder brich sie ab."))
+            return
+        }
         guard let profile else {
             notifySetup(L("Richte zuerst deine Unterschrift ein. Lege danach deine PDFs erneut ab."))
             return
@@ -488,7 +579,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for url in files {
             queue.addOperation { [weak self] in
                 let result = Result { try autoreleasepool {
-                    try Document(url).convert(url, profile: profile.hashes, ink: color) { [weak self] source in
+                    try Document(url).convert(url, profile: profile.hashes, initials: profile.initials?.hashes, ink: color) { [weak self] source in
                         try DispatchQueue.main.sync {
                             guard let self else { throw CancellationError() }
                             return try self.chooseOutputFolder(source)
@@ -606,6 +697,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             content.append(NSAttributedString(string: lines[1] + "\n\n", attributes: [.font: NSFont.systemFont(ofSize: 13)]))
         }
         content.addAttribute(.foregroundColor, value: NSColor.labelColor, range: NSRange(location: 0, length: content.length))
+        let project = (content.string as NSString).range(of: Self.repositoryURL.absoluteString)
+        if project.location != NSNotFound {
+            content.addAttribute(.link, value: Self.repositoryURL, range: project)
+        }
+        text.isSelectable = true
+        text.linkTextAttributes = [.foregroundColor: NSColor.linkColor,
+                                   .underlineStyle: NSUnderlineStyle.single.rawValue]
         text.textStorage?.setAttributedString(content)
         pane.documentView = text
         alert.accessoryView = pane

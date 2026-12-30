@@ -29,3 +29,39 @@ assert "Verarbeitung läuft" in main and "Keine Kopie erstellt" in main
 # AC-6 / AC-7: Page previews and a multi-file drop are discoverable.
 assert "Ein oder mehrere PDFs hierher ziehen" in main, "AC-7 – mention batch input in the drop target"
 assert "Seite vergrößern" in (src / "ResultPages.swift").read_text(), "AC-6 – expose the page preview"
+
+# Check the UI wiring here. tests/main.swift exercises the actual PDF and profile operations.
+def test_ac21_card_switch():
+    assert "var includeInitials = false" in guide
+    assert "Toggle(isOn: $state.includeInitials)" in guide and ".toggleStyle(.switch)" in guide
+    assert "includeInitials: setupState.includeInitials" in main
+
+
+def test_ac22_confirm_current_card_only():
+    start = main.index("try Card.enroll(snapshot,")
+    assert main.index("guard let snapshot = lastCard") < start
+    confirm = main.index("guard panel.runModal() == .alertFirstButtonReturn", start)
+    assert confirm < main.index("try Card.validateSnapshot(snapshot, at: first)", confirm) < main.index("try Profile.save(proposed)", start)
+
+
+def test_ac23_remove_initials_only_after_confirmation():
+    start = main.index("private func removeInitials()")
+    confirm = main.index("guard alert.runModal() == .alertSecondButtonReturn", start)
+    assert confirm < main.index("saved.initials = nil", start) < main.index("try Profile.save(saved)", start)
+
+
+def test_ac24_batch_forwards_both_marks():
+    assert "profile: profile.hashes, initials: profile.initials?.hashes, ink: color" in main
+
+
+def test_ac25_optional_tinted_preview():
+    assert "Signaturkarte bearbeiten" in main
+    assert "initialsImage.image = profile?.initialsImage(in: ink)" in main
+    assert "initialsImage.isHidden = !hasInitials" in main and "separator.isHidden = !hasInitials" in main
+
+
+test_ac21_card_switch()
+test_ac22_confirm_current_card_only()
+test_ac23_remove_initials_only_after_confirmation()
+test_ac24_batch_forwards_both_marks()
+test_ac25_optional_tinted_preview()

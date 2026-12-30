@@ -61,14 +61,22 @@ import Security
               try Profile.read(matching: test) == nil else {
             throw Problem("Die Profilwerte wurden nicht gezielt entfernt.")
         }
-        let next = StoredProfile(hashes: [Data([8,9])], preview: Data([5,6]))
+        var next = StoredProfile(hashes: [Data([8,9])], preview: Data([5,6]))
+        next.initials = .init(hashes: [Data([7,8])], preview: Data([5,8]))
         try Profile.save(next, matching: test)
         let saved = try Profile.read(matching: test)
-        guard saved?.hashes == next.hashes, saved?.preview == next.preview else {
+        guard saved?.hashes == next.hashes, saved?.preview == next.preview,
+              saved?.initials?.hashes == next.initials?.hashes, saved?.initials?.preview == next.initials?.preview else {
             throw Problem("Neue Einrichtung fehlgeschlagen.")
+        }
+        next.initials = nil
+        try Profile.save(next, matching: test)
+        let restored = try Profile.read(matching: test)
+        guard restored?.hashes == next.hashes, restored?.preview == next.preview, restored?.initials == nil else {
+            throw Problem("Kürzel konnte nicht separat entfernt werden.")
         }
         try remove()
         guard try data(test) == nil, try data(neighbor) == bytes else { throw Problem("Falscher Eintrag.") }
-        print("OK – cancel, delete, repeat, auth denial, -25244, failed update, verification, re-enrollment, isolation")
+        print("OK – cancel, delete, repeat, auth denial, -25244, failed update, verification, re-enrollment, initials round trip and removal, isolation")
     }
 }

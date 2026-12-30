@@ -53,7 +53,11 @@ struct ResultPagesView: View {
     private func tile(_ page: SavedPage, single: Bool) -> some View {
         let name = page.file.lastPathComponent
         let number = L("Seite %ld von %ld", page.number, page.total)
-        let caption = page.signatures == 1 ? L("1 Unterschrift") : L("%ld Unterschriften", page.signatures)
+        let signatureCount = page.signatures == 1 ? L("1 Unterschrift") : L("%ld Unterschriften", page.signatures)
+        let caption = [
+            page.signatures > 0 ? signatureCount : nil,
+            page.initials > 0 ? (page.initials == 1 ? L("1 Kürzel") : L("%ld Kürzel", page.initials)) : nil
+        ].compactMap { $0 }.joined(separator: " · ")
         return Button { results.selected = page } label: {
             let layout = single ? AnyLayout(HStackLayout(spacing: 18)) : AnyLayout(VStackLayout(spacing: 7))
             layout {

@@ -48,6 +48,16 @@ if CommandLine.arguments.contains("--locale-test") {
         let corner = pixels.colorAt(x:12, y:12)!.usingColorSpace(.sRGB)!
         let field = pixels.colorAt(x:pixels.pixelsWide/2, y:pixels.pixelsHigh/2)!.usingColorSpace(.sRGB)!
         precondition((corner.redComponent < 0.5) == dark && field.redComponent > 0.94)
+        // AC-21. Check disabled and enabled field backgrounds in both appearances.
+        precondition(page.string!.contains(english ? "Initials":"Kürzel"))
+        let disabled=pixels.colorAt(x: pixels.pixelsWide*80/100,y:pixels.pixelsHigh*56/100)!.usingColorSpace(.sRGB)!
+        let enabledCard=try Card.data(darkMode:dark,includeInitials:true)
+        let enabledDoc=PDFDocument(data:enabledCard)!
+        let enabledPage=enabledDoc.page(at:0)!
+        let view=withExtendedLifetime(enabledDoc){ enabledPage.thumbnail(of:NSSize(width:440,height:282),for:.mediaBox) }
+        let enabled=NSBitmapImageRep(data:view.tiffRepresentation!)!
+        let white=enabled.colorAt(x:enabled.pixelsWide*80/100,y:enabled.pixelsHigh*56/100)!.usingColorSpace(.sRGB)!
+        precondition(disabled.redComponent<0.97 && white.redComponent>0.99)
         let movie = Bundle.main.url(forResource: dark ? "Anleitung-Dark" : "Anleitung", withExtension: "mp4")!
         precondition(movie.path.contains("/\(language).lproj/"))
         MovieView.switchMovie(player, to: movie)
@@ -277,6 +287,7 @@ precondition(playable && tracks.filter { $0.mediaType == .video }.count == 1)
 precondition(!tracks.contains { $0.mediaType == .audio } && duration.seconds > 49)
 let card = try Card.data()
 let instructions = PDFDocument(data:card)?.string ?? ""
+guard instructions.contains("Kürzel") else {print("AC-21: initials field missing");exit(21)}
 precondition(instructions.contains("„Unterschreiben“") && instructions.contains("„Markierungen“"))
 precondition(instructions.contains("KÖNIGSBLAU") && instructions.contains("„Königsblau“"))
 precondition(!instructions.contains("Markierungsleiste"))
@@ -337,3 +348,100 @@ do {
     try Profile.checkDeletion(errSecAuthFailed, remaining: errSecSuccess)
     fatalError("Keychain denial ignored")
 } catch { precondition(error.localizedDescription.contains(String(errSecAuthFailed))) }
+
+// AC-21 to AC-25. Synthetic Preview-style paths. Deliberately write the right mark first.
+let shortMark = "0 0 m 3 15 8 19 11 4 c 17 9 21 24 25 4 c 28 20 29 15 33 12 c 37 6 38 22 42 15 c 40 5 35 2 30 5 c 20 3 9 7 0 0 c h"
+let initialsStream = "q /Cs1 cs 0 sc \(shortMark) f Q\n"
+let initialBox = "q 1.5 0 0 1.5 315 94 cm\n" + initialsStream + "Q\n"
+let fullBox = "q 1 0 0 1 65 96 cm\n" + marked + "Q\n"
+func sheet(_ contents:String, _ name:String) throws -> URL {
+    let u=dir.appendingPathComponent(name+".pdf")
+    let header=pageHeader.replacingOccurrences(of:"200 100",with:"440 282")
+    try makePDF(["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count 1 /Kids [3 0 R] >>",header+"4 0 R >>",stream(contents)]).write(to:u)
+    return u
+}
+let bothCard=try sheet(initialBox+fullBox,"Double")
+let fullCard=try sheet(fullBox,"Full")
+let shortCard=try sheet(initialBox,"Initials")
+let cardVersion=try Data(contentsOf:fullCard)
+let signatureOnly=try Card.enroll(cardVersion,includeInitials:false,existing:nil)
+let changedCard=try sheet(fullBox,"Resaved")
+try Data(contentsOf:bothCard).write(to:changedCard,options:.atomic)
+do {
+    try Card.validateSnapshot(cardVersion,at:changedCard)
+    fatalError("AC-22 unconfirmed card accepted")
+} catch { precondition(error is Problem) }
+try cardVersion.write(to:changedCard,options:.atomic)
+try Card.validateSnapshot(cardVersion,at:changedCard)
+let dual=try Card.enroll(Data(contentsOf:bothCard),includeInitials:true,existing:nil)
+let right=try Document(shortCard).strokes[0].hashes
+precondition(dual.hashes==learned && dual.initials?.hashes==right && signatureOnly.initials==nil,"AC-22 spatial assignment")
+for (u,enabled) in [(shortCard,false),(shortCard,true),(bothCard,false),(fullCard,true),
+                    (try sheet(fullBox+fullBox,"TwoLeft"),true),
+                    (try sheet("q 1 0 0 1 65 96 cm 0 0 30 10 re W n q /Cs1 cs 0 sc 0 0 m 10 0 20 0 30 0 c 40 0 50 0 60 0 c 60 3 60 7 60 10 c 40 10 20 10 0 10 c 0 7 0 3 0 0 c h f Q Q\n","HalfBar"),false),
+                    (try sheet("q 65 96 20 60 re W n\n"+fullBox+"Q\n","Clipped"),false),
+                    (try sheet(fullBox+"q 315 94 28 42 re W n\n"+initialBox+"Q\n","ClippedInitials"),true),
+                    (try sheet(fullBox+"q 1 0 0 1 314 95 cm\n"+marked+"Q\n","Duplicate"),true),
+                    (try sheet("q 1 0 0 1 250 96 cm\n"+marked+"Q\n","Crossing"),false)] {
+    do { _=try Card.enroll(Data(contentsOf:u),includeInitials:enabled,existing:nil); fatalError("AC-22 ambiguous card accepted: \(u.lastPathComponent)") }
+    catch { precondition(error is Problem) }
+}
+let extended=try Card.enroll(Data(contentsOf:shortCard),includeInitials:true,existing:signatureOnly)
+let savedDual=try StoredProfile.decode(JSONEncoder().encode(extended))
+precondition(savedDual.hashes==signatureOnly.hashes && savedDual.preview==signatureOnly.preview)
+precondition(savedDual.initials?.hashes==right && savedDual.initials?.preview != nil)
+let oldJSON=try JSONEncoder().encode(signatureOnly)
+let oldDecoded=try StoredProfile.decode(oldJSON)
+precondition(oldDecoded.initials==nil && oldDecoded.hashes==dual.hashes)
+var removed=savedDual
+removed.initials=nil
+let clean=try StoredProfile.decode(JSONEncoder().encode(removed))
+precondition(clean.initials==nil && clean.preview==signatureOnly.preview)
+let initialsPreview=Set(Ink.allCases.compactMap {savedDual.initialsImage(in:$0)?.tiffRepresentation})
+precondition(initialsPreview.count==3 && clean.initialsImage(in:.royal)==nil,"AC-25 preview follows ink")
+print("OK – AC-22 / AC-23 / AC-25 positional fields, off, duplicates, add, remove and color")
+let foreign=marked.replacingOccurrences(of:"5 38",with:"12 47")
+let mixedURL=dir.appendingPathComponent("Paraphs.pdf")
+try makePDF(["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count 3 /Kids [3 0 R 4 0 R 5 0 R] >>",
+             pageHeader+"6 0 R >>",pageHeader+"7 0 R >>",pageHeader+"8 0 R >>",
+             stream(marked+"q 1 0 0 1 90 0 cm\n"+initialsStream+"Q\n"+foreign),stream(foreign),
+             stream(initialsStream+"q 1 0 0 1 55 0 cm\n"+initialsStream+"Q\n")]).write(to:mixedURL)
+let batchSources=[fullCard,shortCard,mixedURL]
+let originals=try batchSources.map { try Data(contentsOf:$0) }
+// Compare the original geometry and its transforms directly. Only the texture is random.
+func verifyColoredPaths(_ source: Data, _ output: URL, _ ink: Ink) throws {
+    let before=InkPDF(data:source)
+    let after=InkPDF(data:try Data(contentsOf:output))
+    let rgb=ink.rgb.map{String($0)}.joined(separator:" ")
+    precondition(before.streams.count == after.streams.count)
+    for (original,copy) in zip(before.streams,after.streams) {
+        var expected=String(decoding:original,as:UTF8.self)
+        let actual=String(decoding:copy,as:UTF8.self)
+        for path in [doc.strokes[0].path,shortMark+" "] {
+            let black="q /Cs1 cs 0 sc \(path)f Q"
+            let color="q \(rgb) rg \(path) f \(path) W n "
+            let count=expected.components(separatedBy:black).count-1
+            precondition(actual.components(separatedBy:color).count-1==count,"AC-24 missing or wrong base ink")
+            expected=expected.replacingOccurrences(of:black,with:color+"Q")
+        }
+        let untextured=actual.replacingOccurrences(of:#"(?<= W n )(?:q [^Q]+Q )+"#,with:"",options:.regularExpression)
+        precondition(untextured == expected,"AC-24 path, placement or unrelated content changed")
+    }
+}
+for ink in Ink.allCases {
+    let batchPages=try batchSources.map { try Document($0).convert($0,profile:savedDual.hashes,initials:savedDual.initials?.hashes,ink:ink) }
+    precondition(batchPages.map{$0.count} == [1,1,2])
+    for (original,batch) in zip(originals,batchPages) {
+        try verifyColoredPaths(original,batch[0].file,ink)
+    }
+    let pages=batchPages[2]
+    precondition(pages.map(\.number)==[1,3] && pages.map(\.signatures)==[1,0] && pages.map(\.initials)==[1,2])
+    let copy=try Document(pages[0].file)
+    precondition(copy.strokes.count==2 && copy.strokes.allSatisfy{!$0.matches(learned) && !$0.matches(right)})
+    precondition(pages.allSatisfy{$0.thumbnail(size:140) != nil && $0.ink==ink})
+}
+let afterBatch=try batchSources.map { try Data(contentsOf:$0) }
+precondition(afterBatch == originals)
+do { _=try Document(shortCard).convert(shortCard,profile:clean.hashes,initials:clean.initials?.hashes);fatalError("AC-24 removed mark matched") }
+catch { precondition(error is Problem) }
+print("OK – AC-24 separate and joint marks, 3 inks, repeated initials, mixed batch and unrelated shapes")
