@@ -20,14 +20,26 @@ for scale in [1,2] {
     }
     text("Unterschrift Blau installieren",at:54,size:28,weight:.bold,color:title)
     text("Ziehe die App nach rechts in den Ordner „Programme“.",at:93,size:17,weight:.regular,color:muted)
+    // Two pressure-shaped pen strokes, with the nib lifting at each end.
     let arrow=NSBezierPath()
-    arrow.move(to:NSPoint(x:278,y:196))
-    arrow.line(to:NSPoint(x:438,y:196))
-    arrow.move(to:NSPoint(x:402,y:232))
-    arrow.line(to:NSPoint(x:438,y:196))
-    arrow.line(to:NSPoint(x:402,y:160))
-    arrow.lineWidth=13;arrow.lineCapStyle = .round;arrow.lineJoinStyle = .round
-    blue.setStroke();arrow.stroke()
+    func curve(_ x:CGFloat,_ y:CGFloat,_ a:CGFloat,_ b:CGFloat,_ c:CGFloat,_ d:CGFloat) {
+        arrow.curve(to:.init(x:x,y:y),controlPoint1:.init(x:a,y:b),controlPoint2:.init(x:c,y:d))
+    }
+    arrow.move(to:.init(x:259,y:183))
+    curve(343,206,281,189,306,229)
+    curve(454,205,376,186,411,178)
+    curve(346,196,426,177,387,166)
+    curve(259,183,312,221,290,190)
+    arrow.close()
+    arrow.move(to:.init(x:402,y:224))
+    curve(456,209,421,217,436,212)
+    curve(457,202,461,209,461,205)
+    curve(416,165,440,192,428,180)
+    curve(446,205,421,181,432,195)
+    curve(402,224,428,207,411,214)
+    arrow.close()
+    blue.setFill()
+    arrow.fill()
     text("Öffne die App anschließend im Ordner „Programme“.",at:357,size:15,weight:.medium,color:muted)
     let name = scale == 1 ? "install.png" : "install@2x.png"
     try bitmap.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name))

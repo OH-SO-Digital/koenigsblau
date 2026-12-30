@@ -1,3 +1,4 @@
+import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
@@ -53,25 +54,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var profile:StoredProfile?
     let root = NSView()
     let headerTitle=NSTextField(labelWithString:"")
-    let instructions=NSStackView()
     let drop = DropView()
     let previewImage = NSImageView()
     let guideButton = NSButton()
-    var guide:Guide?
+    let setupState=SetupState()
+    lazy var onboarding = NSHostingView(rootView: SetupView(state:setupState,
+        open:{[weak self] in self?.openCard()},cancel:{[weak self] in self?.stopCard()}))
+    var movieSheet:NSWindow?
     @objc func showGuide() {
         guard !learning else {return}
-        closeGuide()
-        let film=Guide(canCreate:profile?.image == nil,waiting:cardURL != nil)
-        film.open={ [weak self] in self?.closeGuide(); self?.openCard() }
-        film.close={ [weak self] in self?.closeGuide() }
-        guide=film
-        window.contentView=film
-        window.makeKeyAndOrderFront(nil)
+        if profile == nil {setupState.playing=true;return}
+        guard window.attachedSheet==nil else {return}
+        let view=MovieView { [weak self] in self?.closeGuide() }
+        let sheet=NSWindow(contentViewController:NSHostingController(rootView:view))
+        movieSheet=sheet
+        window.beginSheet(sheet)
     }
     func closeGuide() {
-        guard guide != nil else {return}
-        window.contentView=root
-        guide=nil
+        setupState.playing=false
+        if let sheet=movieSheet {window.endSheet(sheet);movieSheet=nil}
+    }
+    func notifySetup(_ text:String) {
+        if profile==nil {setupState.message=text} else {log.string=text}
     }
     var ink = Ink(rawValue:UserDefaults.standard.integer(forKey:"ink")) ?? .royal
     let picker=NSButton()
@@ -85,7 +89,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setup()
-        if profile == nil && cardURL == nil {showGuide()}
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -156,29 +159,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guideButton.bezelStyle = .rounded
         cardRow.addArrangedSubview(guideButton)
         stack.addArrangedSubview(cardRow)
-        instructions.orientation = .vertical
-        instructions.alignment = .leading
-        instructions.spacing=18
-        for (n,entry) in [
-            ("Karte in Vorschau öffnen","Klicke in Vorschau auf „Unterschreiben“. Fehlt die Taste, klicke zuerst auf „Markierungen“."),
-            ("Unterschrift auswählen","Wähle deine schwarze Unterschrift. Noch keine gespeichert? Unterschreibe auf weißem Papier und halte es im Bereich „Kamera“ an die blaue Linie. Klicke auf „Fertig“ und wähle die neue Unterschrift."),
-            ("Einsetzen und bestätigen","Ziehe die schwarze Unterschrift in das Feld. Sichere mit ⌘S und bestätige die erkannte Form in Unterschrift Blau.")
-        ].enumerated() {
-            let number=NSTextField(labelWithString:"\(n+1)")
-            number.font = .systemFont(ofSize:22,weight:.semibold)
-            number.textColor = .systemBlue
-            number.widthAnchor.constraint(equalToConstant:28).isActive=true
-            let title=NSTextField(labelWithString:entry.0)
-            title.font = .systemFont(ofSize:15,weight:.semibold)
-            let detail=NSTextField(wrappingLabelWithString:entry.1)
-            detail.widthAnchor.constraint(equalToConstant:504).isActive=true
-            detail.textColor = .secondaryLabelColor
-            let notes=NSStackView(views:[title,detail])
-            notes.orientation = .vertical;notes.alignment = .leading;notes.spacing=3
-            let row=NSStackView(views:[number,notes]);row.alignment = .top
-            instructions.addArrangedSubview(row)
-        }
-        stack.addArrangedSubview(instructions)
         drop.translatesAutoresizingMaskIntoConstraints = false
         drop.onDrop = { [weak self] in self?.enqueue($0) }
         stack.addArrangedSubview(drop)
@@ -243,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         foot.textColor = .secondaryLabelColor
         stack.addArrangedSubview(foot)
         foot.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        do {profile=try Profile.read()} catch {append(error.localizedDescription)}
+        do {profile=try Profile.read()} catch {notifySetup(error.localizedDescription)}
         refresh()
     }
     var cardURL:URL?
@@ -261,10 +241,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification:Notification) {endCard()}
     @objc func stopCard() {
         guard !learning else {return}
-        endCard();refresh();log.string=""
+        endCard();setupState.message="";refresh();log.string=""
     }
     @objc func openCard() {
         guard !learning,profile?.image==nil else {return}
+        setupState.message=""
         do {
             guard let preview=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Preview") else {throw Problem("Apple Vorschau ist zum Einrichten erforderlich.")}
             if cardURL==nil {
@@ -278,12 +259,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSWorkspace.shared.open([file],withApplicationAt:preview,configuration:configuration){[weak self] _,error in
                 DispatchQueue.main.async {
                     guard let self,self.cardURL==file else {return}
-                    if let error {self.stopCard();self.log.string=error.localizedDescription;return}
+                    if let error {self.stopCard();self.notifySetup(error.localizedDescription);return}
                     self.watch?.invalidate()
                     self.watch=Timer.scheduledTimer(withTimeInterval:0.65,repeats:true){[weak self] _ in self?.checkCard()}
                 }
             }
-        } catch {endCard();refresh();log.string=error.localizedDescription}
+        } catch {endCard();refresh();notifySetup(error.localizedDescription)}
     }
     func checkCard() {
         guard !learning,profile?.image==nil,let url=cardURL,let data=try? Data(contentsOf:url),!data.isEmpty,data != lastCard else {return}
@@ -292,24 +273,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         enqueue([url])
     }
     func refresh() {
-        let first=profile==nil
         let waiting=cardURL != nil
+        setupState.waiting=waiting
+        let content:NSView = profile==nil ? onboarding : root
+        if window.contentView !== content {
+            window.contentView=content
+            window.setContentSize(NSSize(width:620,height:profile==nil ? 568 : 610))
+        }
+        guard profile != nil else {return}
         let thumbnail=profile?.image
         previewImage.image=thumbnail;previewImage.isHidden=thumbnail==nil
         cardButton.isHidden=thumbnail != nil
         cancelCard.isHidden = !waiting
-        cardButton.title=waiting ? "Zurück zur Signaturkarte" : (first ? "Signaturkarte in Vorschau öffnen" : "Vorschaubild ergänzen")
+        cardButton.title=waiting ? "Zurück zur Signaturkarte" : "Vorschaubild ergänzen"
         chooseButton.title="PDFs auswählen …"
-        chooseButton.isHidden=first
-        resetButton.isHidden=first; reveal.isHidden=first
-        drop.isHidden=first
-        instructions.isHidden = !first
-        headerTitle.stringValue = first ? "Deine Signaturkarte" : "Deine Unterschrift. In"
-        picker.isHidden = first
-        intro.stringValue=first ? (waiting ? "Setze in Apple Vorschau deine schwarze Unterschrift in den Rahmen der Karte. Sichere mit ⌘S und bestätige hier die erkannte Form." : "Erstelle zuerst eine PDF-Signaturkarte. Damit lernt die App, welche Unterschrift aus Apple Vorschau sie später einfärben soll.") : "Unterschreibe dein PDF in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere mit ⌘S und ziehe das PDF hierher. Die farbige Kopie endet auf _sig_blue.pdf."
+        headerTitle.stringValue="Deine Unterschrift. In"
+        intro.stringValue="Unterschreibe dein PDF in Apple Vorschau mit derselben gespeicherten Unterschrift. Sichere mit ⌘S und ziehe das PDF hierher. Die farbige Kopie endet auf _sig_blue.pdf."
         dropTitle.stringValue="PDFs mit deiner Vorschau-Unterschrift hierher ziehen"
         dropHint.stringValue=thumbnail == nil ? "Version 2.2 speicherte nur Prüfsummen. Ergänze das Bild mit der Karte." : "Deine Unterschrift in Königsblau · Ausgabefarbe oben wählen"
-        status.stringValue=waiting ? "Warte auf die gespeicherte Signaturkarte …" : (first ? "Noch keine Signaturkarte eingerichtet" : "Bereit")
+        status.stringValue=waiting ? "Warte auf die gespeicherte Signaturkarte …" : "Bereit"
         updateColor()
     }
     func updateColor() {
@@ -356,8 +338,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.string=""
             outputs=[]
             reveal.isEnabled=false
+            setupState.message=""
             refresh()
-            showGuide()
         } catch {
             status.stringValue="Löschen fehlgeschlagen"
             append(error.localizedDescription)
@@ -422,7 +404,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         panel.addButton(withTitle:"Unterschrift übernehmen")
                         panel.addButton(withTitle:"Karte korrigieren")
                         guard panel.runModal() == .alertFirstButtonReturn else {
-                            self.log.string="Ändere die Karte in Vorschau und sichere erneut mit ⌘S."
+                            self.notifySetup("Ändere die Karte in Vorschau und sichere erneut mit ⌘S.")
                             return
                         }
                         guard self.cardURL==first, let current=try? Data(contentsOf:first),current==self.lastCard else {
@@ -435,7 +417,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         NSApp.activate(ignoringOtherApps:true)
                         self.window.makeKeyAndOrderFront(nil)
                         self.status.stringValue="Signaturkarte prüfen"
-                        self.log.string=error.localizedDescription
+                        self.notifySetup(error.localizedDescription)
                     }
                 }
             }
@@ -443,8 +425,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.activate(ignoringOtherApps:true)
         guard let profile else {
-            if cardURL == nil && guide == nil {showGuide()}
-            status.stringValue="Bitte erst die Signaturkarte einrichten und danach die PDFs erneut ablegen."
+            notifySetup("Richte zuerst deine Unterschrift ein. Lege danach deine PDFs erneut ab.")
             return
         }
         closeGuide()

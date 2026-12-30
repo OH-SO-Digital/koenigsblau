@@ -4,8 +4,8 @@ Eine native App für Apple Silicon ab macOS 13. Sie färbt eine bereits mit Vors
 
 ## Anwendung
 
-1. Beim ersten Start führt ein interaktiver Beispielfilm durch die Einrichtung. Wer bereits eine Unterschrift in Apple Vorschau hat, überspringt die beiden Schritte für Papier und Kamera per Kontrollkästchen. Über „Anleitungsfilm ansehen“ ist der Film später erneut abrufbar.
-2. „Signaturkarte in Vorschau öffnen“ wählen. In Vorschau auf „Unterschreiben“ klicken. Fehlt die Taste, erst „Markierungen“ anklicken.
+1. Beim ersten Start öffnet „Signaturkarte in Vorschau öffnen“ die Karte direkt in der Apple-Vorschau-App. Bei Bedarf zeigt „Kurzen Anleitungsfilm ansehen“ die Einrichtung und Verwendung Schritt für Schritt.
+2. In Vorschau auf „Unterschreiben“ klicken. Fehlt die Taste, erst „Markierungen“ anklicken.
 3. Falls nötig, dunkel auf weißem Papier unterschreiben. In Vorschau „Kamera“ wählen, das Blatt vor die Kamera halten, die Schrift an der blauen Linie ausrichten und mit „Fertig“ bestätigen. Alternativ die Unterschrift in Vorschau per Trackpad erstellen.
 4. Genau eine schwarze Unterschrift aus der Liste anklicken, in den Rahmen ziehen und die Karte mit ⌘S sichern. In Unterschrift Blau die Form prüfen und bestätigen.
 5. In Apple Vorschau dieselbe schwarze Unterschrift in das gewünschte PDF einsetzen und mit ⌘S sichern. In Unterschrift Blau die Ausgabefarbe wählen und das PDF auf das Fenster ziehen. Die Kopie liegt neben dem Original und endet auf _sig_blue.pdf. Bei gleichen Namen folgt eine Nummer.
